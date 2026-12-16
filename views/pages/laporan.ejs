@@ -1,0 +1,169 @@
+<%- include('../partials/header') %>
+
+<div class="page-header">
+  <div>
+    <div class="page-breadcrumb-inline">Tata Kelola / Laporan Analitik</div>
+    <h1 class="page-title">Laporan Akademik &amp; Operasional</h1>
+    <p class="page-subtitle">Agregasi lintas entitas berbasis relasi data dan fungsi agregat dengan ekspor CSV &amp; cetak.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-siprodi-outline" onclick="window.print()">
+      <i data-lucide="printer" style="width:16px;height:16px;"></i> Cetak Laporan
+    </button>
+  </div>
+</div>
+
+<!-- Laporan 1: Akademik Prodi -->
+<div class="enterprise-card mb-4">
+  <div class="enterprise-card-header">
+    <div>
+      <h2 class="enterprise-card-title">1. Rekapitulasi Akademik per Program Studi</h2>
+      <p class="enterprise-card-subtitle">Agregasi jumlah mahasiswa, dosen, skripsi, dan rata-rata masa studi lulusan</p>
+    </div>
+    <a href="?export=prodi" class="btn btn-siprodi-outline btn-sm">
+      <i data-lucide="download" style="width:14px;height:14px;"></i> Ekspor CSV
+    </a>
+  </div>
+  <div class="table-responsive-siprodi">
+    <table class="siprodi-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Program Studi</th>
+          <th class="text-end">Mahasiswa</th>
+          <th class="text-end">Dosen</th>
+          <th class="text-end">Skripsi</th>
+          <th class="text-end">Rata-rata Lama Studi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% laporanProdi.forEach((r) => { %>
+          <tr>
+            <td class="tabular-nums text-secondary">#<%= Number(r.id_prodi) %></td>
+            <td class="cell-primary"><%= r.jenjang + ' ' + r.nama_prodi %></td>
+            <td class="text-end tabular-nums fw-semibold"><%= Number(r.total_mahasiswa) %></td>
+            <td class="text-end tabular-nums"><%= Number(r.total_dosen) %></td>
+            <td class="text-end tabular-nums"><%= Number(r.total_skripsi) %></td>
+            <td class="text-end tabular-nums"><%= r.rata_lama_studi !== null && r.rata_lama_studi !== undefined ? Number(r.rata_lama_studi).toFixed(2) + ' th' : '-' %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Laporan 2: Kinerja Dosen -->
+<div class="enterprise-card mb-4">
+  <div class="enterprise-card-header">
+    <div>
+      <h2 class="enterprise-card-title">2. Beban Bimbingan, Validasi &amp; Penelitian Dosen</h2>
+      <p class="enterprise-card-subtitle">Ringkasan kontribusi pembimbingan skripsi, penugasan validator, dan penelitian dosen</p>
+    </div>
+    <a href="?export=dosen" class="btn btn-siprodi-outline btn-sm">
+      <i data-lucide="download" style="width:14px;height:14px;"></i> Ekspor CSV
+    </a>
+  </div>
+  <div class="table-responsive-siprodi">
+    <table class="siprodi-table">
+      <thead>
+        <tr>
+          <th>NIDN</th>
+          <th>Nama Dosen</th>
+          <th>Program Studi</th>
+          <th class="text-end">Bimbingan Skripsi</th>
+          <th class="text-end">Validator</th>
+          <th class="text-end">Penelitian</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% laporanDosen.forEach((r) => { %>
+          <tr>
+            <td class="tabular-nums"><%= r.nidn %></td>
+            <td class="cell-primary"><%= r.nama %></td>
+            <td><%= r.nama_prodi %></td>
+            <td class="text-end tabular-nums fw-semibold"><%= Number(r.jumlah_bimbingan_skripsi) %></td>
+            <td class="text-end tabular-nums"><%= Number(r.jumlah_tugas_validator) %></td>
+            <td class="text-end tabular-nums"><%= Number(r.jumlah_penelitian) %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Laporan 3 & 4 -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="enterprise-card h-100">
+      <div class="enterprise-card-header">
+        <div>
+          <h2 class="enterprise-card-title">3. Rekap Bimbingan per Skripsi</h2>
+          <p class="enterprise-card-subtitle">Frekuensi sesi bimbingan mahasiswa</p>
+        </div>
+        <a href="?export=skripsi" class="btn btn-siprodi-outline btn-sm">CSV</a>
+      </div>
+      <div class="table-responsive-siprodi">
+        <table class="siprodi-table">
+          <thead>
+            <tr>
+              <th>Mahasiswa &amp; Judul</th>
+              <th>Status</th>
+              <th class="text-end">Bimbingan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% laporanSkripsi.forEach((r) => { %>
+              <tr>
+                <td style="max-width:260px;">
+                  <div class="cell-primary"><%= r.mahasiswa %></div>
+                  <div class="cell-secondary text-truncate" title="<%= r.judul %>"><%= r.judul %></div>
+                </td>
+                <td><%- statusBadge(r.status) %></td>
+                <td class="text-end tabular-nums fw-semibold"><%= Number(r.jumlah_bimbingan) %>x</td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="enterprise-card h-100">
+      <div class="enterprise-card-header">
+        <div>
+          <h2 class="enterprise-card-title">4. Rekap Peminjaman &amp; Kondisi Barang</h2>
+          <p class="enterprise-card-subtitle">Total unit dipinjam dan riwayat kerusakan</p>
+        </div>
+        <a href="?export=inventaris" class="btn btn-siprodi-outline btn-sm">CSV</a>
+      </div>
+      <div class="table-responsive-siprodi">
+        <table class="siprodi-table">
+          <thead>
+            <tr>
+              <th>Barang</th>
+              <th>Kondisi</th>
+              <th class="text-end">Dipinjam</th>
+              <th class="text-end">Kerusakan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% laporanInventaris.forEach((r) => { %>
+              <tr>
+                <td>
+                  <div class="cell-primary"><%= r.nama_barang %></div>
+                  <div class="cell-secondary"><%= r.kode_barang %> · <%= r.nama_kategori %></div>
+                </td>
+                <td><%- statusBadge(r.kondisi) %></td>
+                <td class="text-end tabular-nums fw-semibold"><%= Number(r.total_dipinjam) %></td>
+                <td class="text-end tabular-nums text-danger"><%= Number(r.total_kerusakan) %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

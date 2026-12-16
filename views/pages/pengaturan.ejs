@@ -1,0 +1,366 @@
+<%- include('../partials/header') %>
+
+<div class="page-header">
+  <div>
+    <div class="page-breadcrumb-inline"><%= isAdmin ? 'Administrator / Pengaturan & RBAC' : 'Akun / Profil & Keamanan' %></div>
+    <h1 class="page-title"><%= pageTitle %></h1>
+    <p class="page-subtitle">
+      <%= isAdmin
+        ? 'Kelola akun pengguna, role & hak akses, aktivasi akun, Google OAuth, dan notifikasi email SMTP.'
+        : 'Perbarui kata sandi dan kelola keamanan akun SIPRODI Anda.' %>
+    </p>
+  </div>
+  <% if (isAdmin) { %>
+    <div class="page-actions">
+      <button type="button" class="btn btn-siprodi-primary" data-bs-toggle="modal" data-bs-target="#newUserModal">
+        <i data-lucide="user-plus" style="width:16px;height:16px;"></i> Tambah Pengguna
+      </button>
+    </div>
+  <% } %>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Profil & Ubah Kata Sandi -->
+  <div class="<%= isAdmin ? 'col-lg-4' : 'col-lg-6' %>">
+    <div class="enterprise-card h-100">
+      <div class="enterprise-card-header">
+        <div>
+          <h2 class="enterprise-card-title">Profil &amp; Ubah Password</h2>
+          <p class="enterprise-card-subtitle">Identitas &amp; pembaruan kata sandi akun Anda</p>
+        </div>
+        <%- statusBadge(user.email_verified ? 'Terverifikasi' : 'Menunggu') %>
+      </div>
+      <div class="enterprise-card-body">
+        <form method="post" data-loading-submit>
+          <%- csrfField() %>
+          <input type="hidden" name="action" value="update_password">
+          <div class="mb-2">
+            <label class="form-label">Nama Lengkap</label>
+            <input type="text" class="form-control" value="<%= user.nama_lengkap %>" disabled>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Email</label>
+            <input type="text" class="form-control" value="<%= user.email %>" disabled>
+          </div>
+          <% if ((user.auth_provider || 'password') === 'password') { %>
+            <div class="mb-2">
+              <label class="form-label">Kata Sandi Saat Ini</label>
+              <input type="password" name="current_password" class="form-control" required>
+            </div>
+          <% } %>
+          <div class="mb-2">
+            <label class="form-label">Kata Sandi Baru</label>
+            <input type="password" name="new_password" class="form-control" minlength="6" placeholder="Min. 6 karakter" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Konfirmasi Kata Sandi Baru</label>
+            <input type="password" name="confirm_password" class="form-control" minlength="6" required>
+          </div>
+          <button type="submit" class="btn btn-siprodi-primary w-100 justify-content-center">Perbarui Kata Sandi</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <% if (isAdmin) { %>
+    <!-- Konfigurasi SMTP Email Hosting -->
+    <div class="col-lg-4">
+      <div class="enterprise-card h-100">
+        <div class="enterprise-card-header">
+          <div>
+            <h2 class="enterprise-card-title">Notifikasi Email (SMTP)</h2>
+            <p class="enterprise-card-subtitle">Kirim email verifikasi, reset sandi &amp; keputusan</p>
+          </div>
+          <%- statusBadge(smtpCfg.enabled ? 'Aktif' : 'Nonaktif') %>
+        </div>
+        <div class="enterprise-card-body">
+          <form method="post" data-loading-submit>
+            <%- csrfField() %>
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" name="smtp_enabled" id="smtp_enabled" <%= smtpCfg.enabled ? 'checked' : '' %>>
+              <label class="form-check-label fw-semibold" for="smtp_enabled" style="font-size:12.5px;">Aktifkan Pengiriman SMTP</label>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-8">
+                <label class="form-label">SMTP Host</label>
+                <input type="text" name="smtp_host" class="form-control" value="<%= smtpCfg.host %>" placeholder="smtp.gmail.com">
+              </div>
+              <div class="col-4">
+                <label class="form-label">Port</label>
+                <input type="number" name="smtp_port" class="form-control" value="<%= Number(smtpCfg.port) %>">
+              </div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label">Enkripsi</label>
+                <select name="smtp_encryption" class="form-select">
+                  <option value="tls" <%= smtpCfg.encryption === 'tls' ? 'selected' : '' %>>STARTTLS (587)</option>
+                  <option value="ssl" <%= smtpCfg.encryption === 'ssl' ? 'selected' : '' %>>SSL (465)</option>
+                  <option value="none" <%= smtpCfg.encryption === 'none' ? 'selected' : '' %>>None</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label">Email Admin Notif</label>
+                <input type="email" name="smtp_admin_email" class="form-control" value="<%= smtpCfg.admin_notify_email %>" placeholder="admin@gmail.com">
+              </div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label">Username SMTP</label>
+                <input type="text" name="smtp_username" class="form-control" value="<%= smtpCfg.username %>">
+              </div>
+              <div class="col-6">
+                <label class="form-label">App Password</label>
+                <input type="password" name="smtp_password" class="form-control" value="<%= smtpCfg.password %>">
+              </div>
+            </div>
+            <input type="hidden" name="smtp_from_email" value="<%= smtpCfg.from_email %>">
+            <input type="hidden" name="smtp_from_name" value="<%= smtpCfg.from_name %>">
+            <div class="d-flex gap-2">
+              <button type="submit" name="action" value="save_smtp" class="btn btn-siprodi-primary flex-grow-1 justify-content-center">Simpan SMTP</button>
+              <button type="submit" name="action" value="test_smtp" class="btn btn-siprodi-outline">Uji Kirim</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Konfigurasi Google Cloud Console -->
+    <div class="col-lg-4">
+      <div class="enterprise-card h-100">
+        <div class="enterprise-card-header">
+          <div>
+            <h2 class="enterprise-card-title">Google OAuth Console</h2>
+            <p class="enterprise-card-subtitle">Login akun Google umum</p>
+          </div>
+          <%- statusBadge(googleConfigured ? 'Aktif' : 'Menunggu') %>
+        </div>
+        <div class="enterprise-card-body">
+          <form method="post" data-loading-submit>
+            <%- csrfField() %>
+            <input type="hidden" name="action" value="save_google_oauth">
+            <div class="mb-2">
+              <label class="form-label">Google Client ID</label>
+              <input type="text" name="google_client_id" class="form-control" value="<%= googleCfg.client_id %>" placeholder="xxxx.apps.googleusercontent.com">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Google Client Secret</label>
+              <input type="password" name="google_client_secret" class="form-control" value="<%= googleCfg.client_secret %>" placeholder="GOCSPX-...">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Authorized Redirect URI</label>
+              <input type="url" name="google_redirect_uri" class="form-control" value="<%= currentRedirectUri %>" required>
+            </div>
+            <button type="submit" class="btn btn-siprodi-primary w-100 justify-content-center">Simpan Google OAuth</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<% if (isAdmin) { %>
+  <!-- Tabel Pengelolaan Akun Pengguna, Role & Status Aktif -->
+  <div class="enterprise-card">
+    <div class="enterprise-card-header">
+      <div>
+        <h2 class="enterprise-card-title">Pengelolaan Akun Pengguna, Role &amp; Hak Akses</h2>
+        <p class="enterprise-card-subtitle">Atur role multi-peran, aktif/nonaktifkan akun, ubah data, atau hapus pengguna</p>
+      </div>
+    </div>
+    <div class="table-responsive-siprodi">
+      <table class="siprodi-table">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Pengguna &amp; Email</th>
+            <th>Role / Hak Akses</th>
+            <th>Verifikasi</th>
+            <th>Status Akun</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% usersList.forEach((u) => {
+            const jsonRow = e(JSON.stringify(u));
+          %>
+            <tr>
+              <td class="fw-semibold"><code><%= u.username %></code></td>
+              <td><%- userAvatar(u.nama_lengkap, u.email) %></td>
+              <td><span class="badge bg-light text-dark border"><%= u.daftar_peran || 'Pengguna' %></span></td>
+              <td><%- statusBadge(u.email_verified_at ? 'Terverifikasi' : 'Menunggu') %></td>
+              <td><%- statusBadge(Number(u.is_active) === 1 ? 'Aktif' : 'Nonaktif') %></td>
+              <td class="text-end">
+                <div class="dropdown d-inline-block">
+                  <button type="button" class="action-menu-trigger" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Menu Aksi">
+                    <i data-lucide="more-vertical" style="width:15px;height:15px;"></i>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                      <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick='openEditUserModal(<%- jsonRow %>)'>
+                        <i data-lucide="pencil" style="width:14px;height:14px;"></i> Edit &amp; Atur Role
+                      </button>
+                    </li>
+                    <% if (Number(u.id_pengguna) !== Number(uid)) { %>
+                      <li>
+                        <form method="post">
+                          <%- csrfField() %>
+                          <input type="hidden" name="action" value="toggle_active">
+                          <input type="hidden" name="id_pengguna" value="<%= Number(u.id_pengguna) %>">
+                          <button type="submit" class="dropdown-item d-flex align-items-center gap-2">
+                            <i data-lucide="power" style="width:14px;height:14px;"></i>
+                            <%= Number(u.is_active) === 1 ? 'Nonaktifkan Akun' : 'Aktifkan Akun' %>
+                          </button>
+                        </form>
+                      </li>
+                      <li><hr class="dropdown-divider"></li>
+                      <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger"
+                                data-confirm-delete data-action="delete_user" data-id="<%= Number(u.id_pengguna) %>" data-label="<%= u.username %>">
+                          <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Hapus Akun
+                        </button>
+                      </li>
+                    <% } %>
+                  </ul>
+                </div>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Pengguna -->
+  <div class="modal fade" id="newUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Tambah Akun Pengguna</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <form method="post" data-loading-submit>
+          <%- csrfField() %>
+          <input type="hidden" name="action" value="create_user">
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Nama Lengkap</label>
+                <input type="text" name="nama_tampilan" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Email</label>
+                <input type="email" name="email" class="form-control" placeholder="nama@gmail.com" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Username</label>
+                <input type="text" name="username" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Peran Utama</label>
+                <select name="id_peran" class="form-select" required>
+                  <% peranList.forEach((pr) => { %>
+                    <option value="<%= Number(pr.id_peran) %>"><%= pr.nama_peran %></option>
+                  <% }); %>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Tautan Mahasiswa (Opsional)</label>
+                <select name="nim" class="form-select">
+                  <option value="">-- Bukan Mahasiswa --</option>
+                  <% mahasiswaList.forEach((m) => { %>
+                    <option value="<%= m.nim %>"><%= m.nim + ' — ' + m.nama %></option>
+                  <% }); %>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Tautan Dosen (Opsional)</label>
+                <select name="nidn" class="form-select">
+                  <option value="">-- Bukan Dosen --</option>
+                  <% dosenList.forEach((d) => { %>
+                    <option value="<%= d.nidn %>"><%= d.nidn + ' — ' + d.nama %></option>
+                  <% }); %>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Kata Sandi Awal</label>
+                <input type="password" name="password" class="form-control" minlength="6" placeholder="Min. 6 karakter" required>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-siprodi-primary">Buat Akun</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Edit Pengguna & Multi-Role -->
+  <div class="modal fade" id="editUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Edit Pengguna &amp; Hak Akses</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <form method="post" data-loading-submit>
+          <%- csrfField() %>
+          <input type="hidden" name="action" value="edit_user">
+          <input type="hidden" name="id_pengguna" id="eu_id" value="0">
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Nama Tampilan</label>
+                <input type="text" name="nama_tampilan" id="eu_nama" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Email</label>
+                <input type="email" name="email" id="eu_email" class="form-control" required>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Role / Hak Akses</label>
+                <div class="d-flex flex-wrap gap-3 p-2 rounded border bg-light">
+                  <% peranList.forEach((pr) => { %>
+                    <div class="form-check mb-0">
+                      <input class="form-check-input eu-role-cb" type="checkbox" name="roles[]" value="<%= Number(pr.id_peran) %>" id="eu_role_<%= Number(pr.id_peran) %>">
+                      <label class="form-check-label" for="eu_role_<%= Number(pr.id_peran) %>"><%= pr.nama_peran %></label>
+                    </div>
+                  <% }); %>
+                </div>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Reset Kata Sandi (Opsional)</label>
+                <input type="password" name="new_password" class="form-control" placeholder="Kosongkan jika tidak mengubah sandi">
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-siprodi-primary">Simpan Perubahan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+<% } %>
+
+<%
+  const extraScriptsHtml = isAdmin ? `
+<script>
+const editUserModal = new bootstrap.Modal(document.getElementById('editUserModal'));
+function openEditUserModal(row) {
+  document.getElementById('eu_id').value = row.id_pengguna;
+  document.getElementById('eu_nama').value = row.nama_lengkap || row.username;
+  document.getElementById('eu_email').value = row.email !== '-' ? row.email : '';
+  const activeIds = String(row.role_ids || '').split(',').map((s) => s.trim());
+  document.querySelectorAll('.eu-role-cb').forEach((cb) => {
+    cb.checked = activeIds.includes(cb.value);
+  });
+  editUserModal.show();
+}
+</script>` : '';
+%>
+
+<%- include('../partials/footer', { extraScriptsHtml }) %>

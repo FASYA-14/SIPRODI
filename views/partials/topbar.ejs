@@ -1,0 +1,143 @@
+<%
+  const parts = String(user.nama_lengkap || 'SP').trim().split(/\s+/);
+  const initials = ((parts[0] || 'S').slice(0, 1) + (parts[1] || parts[0] || 'P').slice(0, 1)).toUpperCase();
+%>
+<header class="app-topbar">
+  <div class="topbar-left">
+    <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Buka Menu">
+      <i data-lucide="menu" style="width:18px;height:18px;"></i>
+    </button>
+
+    <nav class="topbar-breadcrumb" aria-label="Breadcrumb">
+      <a href="<%= appUrl('index.php') %>" class="text-secondary d-inline-flex align-items-center gap-1">
+        <i data-lucide="home" style="width:14px;height:14px;"></i>
+      </a>
+      <% breadcrumbs.forEach((crumb, idx) => { %>
+        <span class="text-secondary">/</span>
+        <% if (crumb.url && idx < breadcrumbs.length - 1) { %>
+          <a href="<%= crumb.url %>" class="text-secondary"><%= crumb.label %></a>
+        <% } else { %>
+          <span class="crumb-current"><%= crumb.label %></span>
+        <% } %>
+      <% }); %>
+    </nav>
+  </div>
+
+  <div class="topbar-right">
+    <form action="<%= appUrl('pages/search.php') %>" method="get" class="topbar-search">
+      <i data-lucide="search" class="topbar-search-icon" style="width:15px;height:15px;"></i>
+      <input type="search"
+             id="globalSearchInput"
+             name="q"
+             value="<%= searchQuery %>"
+             class="topbar-search-input"
+             placeholder="Cari mahasiswa, skripsi, inventaris..."
+             autocomplete="off">
+      <span class="topbar-search-kbd">Ctrl K</span>
+    </form>
+
+    <a href="<%= appUrl('pages/permintaan.php') %>" class="topbar-icon-btn" title="<%= canEdit ? 'Kotak Masuk Pengajuan & Persetujuan' : 'Kirim Permintaan ke Pengelola' %>" aria-label="Permintaan Client">
+      <i data-lucide="inbox" style="width:18px;height:18px;"></i>
+    </a>
+
+    <div class="dropdown">
+      <button type="button" class="topbar-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Pusat Notifikasi">
+        <i data-lucide="bell" style="width:18px;height:18px;"></i>
+        <span class="notif-badge <%= notifCount === 0 ? 'd-none' : '' %>" id="notifCountBadge"><%= notifCount %></span>
+      </button>
+      <div class="dropdown-menu dropdown-menu-end notif-dropdown">
+        <div class="notif-header">
+          <span>Pusat Notifikasi</span>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge rounded-pill text-bg-light border" id="notifHeaderCount"><%= notifCount %> baru</span>
+            <% if (notifCount > 0) { %>
+              <button type="button" class="btn btn-link p-0 text-decoration-none" style="font-size:11.5px;" onclick="markAllNotificationsRead()">Tandai dibaca</button>
+            <% } %>
+          </div>
+        </div>
+        <div id="notifDropdownBody" style="max-height:320px;overflow-y:auto;">
+          <% if (notifCount === 0) { %>
+            <div class="p-4 text-center text-secondary" style="font-size:13px;">
+              Tidak ada notifikasi tertunda saat ini.
+            </div>
+          <% } else { %>
+            <% notifications.forEach((n) => { %>
+              <a href="<%= n.url %>" class="notif-item">
+                <span class="notif-dot <%= n.tone %>"></span>
+                <div class="min-w-0">
+                  <div class="fw-semibold" style="font-size:12.5px;"><%= n.title %></div>
+                  <div class="text-secondary text-truncate" style="font-size:12px;max-width:270px;"><%= n.desc %></div>
+                </div>
+              </a>
+            <% }); %>
+          <% } %>
+        </div>
+        <div class="p-2 border-top text-center" style="background:var(--surface-muted);">
+          <a href="<%= appUrl('pages/permintaan.php') %>" class="fw-semibold" style="font-size:12px;">Buka Semua Permintaan &amp; Pesan &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dropdown">
+      <button type="button" class="user-menu-btn" data-bs-toggle="dropdown" aria-expanded="false">
+        <span class="user-avatar"><%= initials %></span>
+        <span class="user-meta">
+          <span class="user-name"><%= user.nama_lengkap %></span>
+          <span class="user-role"><%= user.active_role || 'Pengguna' %></span>
+        </span>
+        <i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-secondary);"></i>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" style="min-width:230px;">
+        <li class="px-3 py-2 border-bottom mb-1">
+          <div class="fw-semibold" style="font-size:13px;"><%= user.nama_lengkap %></div>
+          <div class="text-secondary" style="font-size:12px;"><%= user.email %></div>
+        </li>
+        <% if (user.roles && user.roles.length > 1) { %>
+          <li class="px-3 py-1 text-secondary" style="font-size:11px;font-weight:600;text-transform:uppercase;">Peran Aktif</li>
+          <% user.roles.forEach((roleItem) => { %>
+            <li>
+              <a class="dropdown-item d-flex align-items-center justify-content-between" href="<%= appUrl('pages/pengaturan.php?switch_role=' + encodeURIComponent(roleItem)) %>">
+                <span><%= roleItem %></span>
+                <% if (user.active_role === roleItem) { %>
+                  <i data-lucide="check" style="width:14px;height:14px;color:var(--success);"></i>
+                <% } %>
+              </a>
+            </li>
+          <% }); %>
+          <li><hr class="dropdown-divider"></li>
+        <% } %>
+        <li>
+          <a class="dropdown-item d-flex align-items-center gap-2" href="<%= appUrl('pages/permintaan.php') %>">
+            <i data-lucide="inbox" style="width:15px;height:15px;"></i>
+            <span>Permintaan &amp; Pesan</span>
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item d-flex align-items-center gap-2" href="<%= appUrl('pages/pengaturan.php') %>">
+            <i data-lucide="user-cog" style="width:15px;height:15px;"></i>
+            <span>Profil &amp; Pengaturan</span>
+          </a>
+        </li>
+        <% if (isStaffNav) { %>
+        <li>
+          <a class="dropdown-item d-flex align-items-center gap-2" href="<%= appUrl('pages/laporan.php') %>">
+            <i data-lucide="file-spreadsheet" style="width:15px;height:15px;"></i>
+            <span>Laporan Akademik</span>
+          </a>
+        </li>
+        <% } %>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+          <a class="dropdown-item d-flex align-items-center gap-2 text-danger" href="<%= appUrl('logout.php') %>">
+            <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+            <span>Keluar dari SIPRODI</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</header>
+<script>
+  window.SIPRODI_NOTIF_API = <%- JSON.stringify(appUrl('api/notifications.php')) %>;
+  window.SIPRODI_IS_ADMIN = <%= isAdminNav ? 'true' : 'false' %>;
+</script>

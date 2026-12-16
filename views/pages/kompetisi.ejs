@@ -1,0 +1,369 @@
+<%- include('../partials/header') %>
+
+<div class="page-header">
+  <div>
+    <div class="page-breadcrumb-inline">Kemahasiswaan / Kompetisi &amp; Prestasi</div>
+    <h1 class="page-title">Kompetisi &amp; Prestasi Mahasiswa</h1>
+    <p class="page-subtitle">Daftar ajang lomba akademik, pendaftaran tim delegasi, dosen pendamping, dan pencatatan prestasi.</p>
+  </div>
+  <div class="page-actions">
+    <% if (tab === 'kompetisi') { %>
+      <% if (canEdit) { %>
+        <button type="button" class="btn btn-siprodi-primary" onclick="openKompetisiModal('create')">
+          <i data-lucide="plus" style="width:16px;height:16px;"></i> Tambah Kompetisi
+        </button>
+      <% } %>
+    <% } else { %>
+      <button type="button" class="btn btn-siprodi-primary" data-bs-toggle="modal" data-bs-target="#timModal">
+        <i data-lucide="users" style="width:16px;height:16px;"></i> Daftarkan Tim
+      </button>
+    <% } %>
+  </div>
+</div>
+
+<div class="siprodi-tabs">
+  <a href="?tab=kompetisi" class="siprodi-tab <%= tab === 'kompetisi' ? 'active' : '' %>">Daftar Kompetisi</a>
+  <a href="?tab=tim" class="siprodi-tab <%= tab === 'tim' ? 'active' : '' %>">Tim Delegasi &amp; Prestasi</a>
+</div>
+
+<div class="enterprise-card">
+  <form method="get" class="module-toolbar">
+    <input type="hidden" name="tab" value="<%= tab %>">
+    <div class="toolbar-filters">
+      <div class="toolbar-search">
+        <i data-lucide="search" class="toolbar-search-icon" style="width:15px;height:15px;"></i>
+        <input type="search" name="q" value="<%= q %>" class="form-control" placeholder="Cari lomba, penyelenggara, atau tim...">
+      </div>
+      <% if (tab === 'kompetisi') { %>
+        <select name="kategori" class="form-select" style="width:auto;min-width:170px;">
+          <option value="0">Semua Kategori</option>
+          <% katList.forEach((kt) => { %>
+            <option value="<%= Number(kt.id_kategori) %>" <%= Number(filterKat) === Number(kt.id_kategori) ? 'selected' : '' %>><%= kt.nama_kategori %></option>
+          <% }); %>
+        </select>
+      <% } %>
+      <button type="submit" class="btn btn-siprodi-outline">Terapkan</button>
+      <% if (q !== '' || Number(filterKat) > 0) { %>
+        <a href="?tab=<%= encodeURIComponent(tab) %>" class="btn btn-siprodi-outline">Reset</a>
+      <% } %>
+    </div>
+    <div class="text-secondary" style="font-size:12.5px;"><strong class="tabular-nums"><%= pagination.total %></strong> data</div>
+  </form>
+
+  <% if (!rows || rows.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-state-icon"><i data-lucide="trophy" style="width:22px;height:22px;"></i></div>
+      <div class="empty-state-title">Tidak Ada Data</div>
+      <div class="empty-state-desc">Belum ada kompetisi atau tim yang sesuai dengan filter Anda.</div>
+    </div>
+  <% } else if (tab === 'kompetisi') { %>
+    <div class="table-responsive-siprodi">
+      <table class="siprodi-table">
+        <thead>
+          <tr>
+            <th>Nama Lomba &amp; Penyelenggara</th>
+            <th>Kategori</th>
+            <th>Tanggal Mulai</th>
+            <th>Tim Terdaftar</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((r) => {
+            const jsonRow = e(JSON.stringify(r));
+          %>
+            <tr>
+              <td>
+                <div class="cell-primary"><%= r.nama_lomba %></div>
+                <div class="cell-secondary"><%= r.penyelenggara || '-' %></div>
+              </td>
+              <td><span class="badge bg-light text-dark border"><%= r.nama_kategori %></span></td>
+              <td class="tabular-nums"><%= formatTanggal(r.tanggal_mulai) %></td>
+              <td class="tabular-nums fw-semibold"><%= Number(r.jumlah_tim) %> tim</td>
+              <td class="text-end">
+                <% if (canEdit) { %>
+                  <div class="dropdown d-inline-block">
+                    <button type="button" class="action-menu-trigger" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Menu Aksi">
+                      <i data-lucide="more-vertical" style="width:15px;height:15px;"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick='openKompetisiModal("update", <%- jsonRow %>)'>
+                          <i data-lucide="pencil" style="width:14px;height:14px;"></i> Edit Kompetisi
+                        </button>
+                      </li>
+                      <li><hr class="dropdown-divider"></li>
+                      <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger"
+                                data-confirm-delete data-action="delete_kompetisi" data-id="<%= Number(r.id_kompetisi) %>" data-label="<%= r.nama_lomba %>">
+                          <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Hapus
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                <% } else { %>
+                  <span class="text-secondary" style="font-size:12px;">Hanya Lihat</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } else { %>
+    <div class="table-responsive-siprodi">
+      <table class="siprodi-table">
+        <thead>
+          <tr>
+            <th>Nama Tim &amp; Lomba</th>
+            <th>Anggota Tim</th>
+            <th>Dosen Pendamping</th>
+            <th>Capaian / Peringkat</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((r) => { %>
+            <tr>
+              <td>
+                <div class="cell-primary"><%= r.nama_tim %></div>
+                <div class="cell-secondary"><%= r.nama_lomba %></div>
+              </td>
+              <td style="max-width:260px;font-size:12.5px;"><%= r.anggota || '-' %></td>
+              <td style="font-size:12.5px;"><%= r.pendamping || '-' %></td>
+              <td>
+                <% if (r.peringkat) { %>
+                  <%- statusBadge(Number(r.status_menang) === 1 ? 'Menang' : 'Peserta') %>
+                  <strong class="ms-1"><%= r.peringkat %></strong>
+                <% } else { %>
+                  <span class="text-secondary" style="font-size:12px;">Belum ada hasil</span>
+                <% } %>
+              </td>
+              <td class="text-end">
+                <% if (canEdit) { %>
+                  <div class="dropdown d-inline-block">
+                    <button type="button" class="action-menu-trigger" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Menu Aksi">
+                      <i data-lucide="more-vertical" style="width:15px;height:15px;"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-success"
+                                onclick='openHasilModal(<%= Number(r.id_tim) %>, <%- e(JSON.stringify(r.nama_tim)) %>, <%- e(JSON.stringify(r.peringkat || "")) %>, <%= Number(r.status_menang || 0) %>)'>
+                          <i data-lucide="award" style="width:14px;height:14px;"></i> Catat Prestasi
+                        </button>
+                      </li>
+                      <li><hr class="dropdown-divider"></li>
+                      <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger"
+                                data-confirm-delete data-action="delete_tim" data-id="<%= Number(r.id_tim) %>" data-label="<%= r.nama_tim %>">
+                          <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Hapus Tim
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                <% } else { %>
+                  <span class="text-secondary" style="font-size:12px;">Hanya Lihat</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <%- renderPagination(pagination, { tab, q, kategori: filterKat }) %>
+</div>
+
+<!-- Modal Tambah/Edit Kompetisi -->
+<div class="modal fade" id="kompetisiModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="kompModalTitle">Tambah Kompetisi</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="action" value="save_kompetisi">
+        <input type="hidden" name="tab" value="kompetisi">
+        <input type="hidden" name="id" id="k_id" value="0">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Nama Kompetisi</label>
+              <input type="text" name="nama_lomba" id="k_nama" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Kategori</label>
+              <select name="id_kategori" id="k_kat" class="form-select" required>
+                <% katList.forEach((kt) => { %>
+                  <option value="<%= Number(kt.id_kategori) %>"><%= kt.nama_kategori %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Tanggal Mulai</label>
+              <input type="date" name="tanggal_mulai" id="k_mulai" class="form-control" value="<%= todayDate %>">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Penyelenggara</label>
+              <input type="text" name="penyelenggara" id="k_penyelenggara" class="form-control">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Daftar Tim -->
+<div class="modal fade" id="timModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Daftarkan Tim Kompetisi</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="action" value="save_tim">
+        <input type="hidden" name="tab" value="tim">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Kompetisi</label>
+            <select name="id_kompetisi" class="form-select" required>
+              <% kompetisiOptions.forEach((ko) => { %>
+                <option value="<%= Number(ko.id_kompetisi) %>"><%= ko.nama_lomba %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Nama Tim</label>
+            <input type="text" name="nama_tim" class="form-control" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-7">
+              <label class="form-label">Nama Ketua Tim</label>
+              <input type="text"
+                     name="nama_ketua"
+                     class="form-control"
+                     list="mahasiswaNameList"
+                     data-mhs-pair="nim"
+                     value="<%= !canEdit && user ? (user.nama_lengkap || '') : '' %>"
+                     placeholder="Ketik nama ketua tim..."
+                     required>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label">NIM Ketua (Opsional)</label>
+              <input type="text"
+                     name="nim_ketua"
+                     class="form-control"
+                     list="mahasiswaNimList"
+                     data-mhs-pair="nama"
+                     value="<%= !canEdit && user && user.nim ? user.nim : '' %>"
+                     placeholder="Contoh: 2502231">
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Dosen Pendamping</label>
+            <select name="nidn_pendamping" class="form-select">
+              <option value="">-- Opsional --</option>
+              <% dosenList.forEach((d) => { %>
+                <option value="<%= d.nidn %>"><%= d.nama %></option>
+              <% }); %>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Daftarkan Tim</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Catat Hasil Kompetisi -->
+<div class="modal fade" id="hasilKompModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Catat Prestasi Tim</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="action" value="save_hasil">
+        <input type="hidden" name="tab" value="tim">
+        <input type="hidden" name="id_tim" id="hk_id_tim" value="0">
+        <div class="modal-body">
+          <div class="fw-semibold mb-3" id="hk_nama_tim"></div>
+          <div class="mb-3">
+            <label class="form-label">Status Menang</label>
+            <select name="status_menang" id="hk_status" class="form-select">
+              <option value="1">Menang / Meraih Peringkat</option>
+              <option value="0">Peserta / Finalis</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Peringkat</label>
+            <input type="text" name="peringkat" id="hk_peringkat" class="form-control" placeholder="Contoh: Juara 1" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<datalist id="mahasiswaNameList">
+  <% mahasiswaList.forEach((m) => { %>
+    <option value="<%= m.nama %>" data-nim="<%= m.nim %>"><%= m.nim %> — <%= m.nama %></option>
+  <% }); %>
+</datalist>
+<datalist id="mahasiswaNimList">
+  <% mahasiswaList.forEach((m) => { %>
+    <option value="<%= m.nim %>" data-nama="<%= m.nama %>"><%= m.nama %></option>
+  <% }); %>
+</datalist>
+
+<%
+  const extraScriptsHtml = `
+<script>
+const kompetisiModal = new bootstrap.Modal(document.getElementById('kompetisiModal'));
+const hasilKompModal = new bootstrap.Modal(document.getElementById('hasilKompModal'));
+
+function openKompetisiModal(mode, row = null) {
+  document.getElementById('kompModalTitle').textContent = mode === 'create' ? 'Tambah Kompetisi' : 'Edit Kompetisi';
+  document.getElementById('k_id').value = row ? row.id_kompetisi : 0;
+  if (row) {
+    document.getElementById('k_nama').value = row.nama_lomba;
+    document.getElementById('k_kat').value = row.id_kategori;
+    document.getElementById('k_penyelenggara').value = row.penyelenggara || '';
+    document.getElementById('k_mulai').value = row.tanggal_mulai || '';
+  } else {
+    document.getElementById('k_nama').value = '';
+    document.getElementById('k_penyelenggara').value = '';
+  }
+  kompetisiModal.show();
+}
+
+function openHasilModal(idTim, namaTim, peringkat, statusMenang) {
+  document.getElementById('hk_id_tim').value = idTim;
+  document.getElementById('hk_nama_tim').textContent = namaTim;
+  document.getElementById('hk_peringkat').value = peringkat || '';
+  document.getElementById('hk_status').value = String(statusMenang || 0);
+  hasilKompModal.show();
+}
+</script>`;
+%>
+
+<%- include('../partials/footer', { extraScriptsHtml }) %>

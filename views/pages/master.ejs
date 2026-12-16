@@ -1,0 +1,201 @@
+<%- include('../partials/header') %>
+
+<div class="page-header">
+  <div>
+    <div class="page-breadcrumb-inline">Data Master / <%= cfg.label %></div>
+    <h1 class="page-title">Data Master &amp; Referensi</h1>
+    <p class="page-subtitle">Pengelolaan entitas referensi program studi, topik skripsi, jenis validasi, kategori, dan kriteria akreditasi.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-siprodi-primary" onclick="openMasterModal('create')">
+      <i data-lucide="plus" style="width:16px;height:16px;"></i>
+      Tambah <%= cfg.label %>
+    </button>
+  </div>
+</div>
+
+<div class="siprodi-tabs">
+  <% Object.entries(tabConfig).forEach(([key, info]) => { %>
+    <a href="?tab=<%= encodeURIComponent(key) %>" class="siprodi-tab <%= tab === key ? 'active' : '' %>">
+      <%= info.label %>
+    </a>
+  <% }); %>
+</div>
+
+<div class="enterprise-card">
+  <form method="get" class="module-toolbar">
+    <input type="hidden" name="tab" value="<%= tab %>">
+    <div class="toolbar-filters">
+      <div class="toolbar-search">
+        <i data-lucide="search" class="toolbar-search-icon" style="width:15px;height:15px;"></i>
+        <input type="search" name="q" value="<%= q %>" class="form-control" placeholder="Cari <%= cfg.label.toLowerCase() %>...">
+      </div>
+      <button type="submit" class="btn btn-siprodi-outline">Cari</button>
+      <% if (q !== '') { %>
+        <a href="?tab=<%= encodeURIComponent(tab) %>" class="btn btn-siprodi-outline">Reset</a>
+      <% } %>
+    </div>
+    <div class="text-secondary" style="font-size:12.5px;">Total: <strong class="tabular-nums"><%= pagination.total %></strong> data</div>
+  </form>
+
+  <% if (!rows || rows.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-state-icon"><i data-lucide="database" style="width:22px;height:22px;"></i></div>
+      <div class="empty-state-title">Data <%= cfg.label %> Kosong</div>
+      <div class="empty-state-desc">Belum ada data yang sesuai dengan pencarian Anda.</div>
+      <button type="button" class="btn btn-siprodi-primary" onclick="openMasterModal('create')">Tambah Data</button>
+    </div>
+  <% } else { %>
+    <div class="table-responsive-siprodi">
+      <table class="siprodi-table">
+        <thead>
+          <tr>
+            <th style="width:70px;">ID</th>
+            <% if (tab === 'prodi') { %>
+              <th>Nama Program Studi</th>
+              <th>Jenjang</th>
+            <% } else if (tab === 'topik') { %>
+              <th>Nama Topik Skripsi</th>
+            <% } else if (tab === 'validasi') { %>
+              <th>Nama Jenis Validasi</th>
+            <% } else if (tab === 'kompetisi' || tab === 'barang') { %>
+              <th>Nama Kategori</th>
+            <% } else if (tab === 'kriteria') { %>
+              <th>Nama Kriteria Akreditasi</th>
+            <% } %>
+            <th class="text-end" style="width:110px;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((r) => {
+            const pkVal = Number(r[cfg.pk]);
+            const jsonRow = e(JSON.stringify(r));
+          %>
+            <tr>
+              <td class="tabular-nums text-secondary">#<%= pkVal %></td>
+              <% if (tab === 'prodi') { %>
+                <td class="cell-primary"><%= r.nama_prodi %></td>
+                <td><span class="badge bg-light text-dark border"><%= r.jenjang %></span></td>
+              <% } else if (tab === 'topik') { %>
+                <td class="cell-primary"><%= r.nama_topik %></td>
+              <% } else if (tab === 'validasi') { %>
+                <td class="cell-primary"><%= r.nama_validasi %></td>
+              <% } else if (tab === 'kompetisi' || tab === 'barang') { %>
+                <td class="cell-primary"><%= r.nama_kategori %></td>
+              <% } else if (tab === 'kriteria') { %>
+                <td class="cell-primary"><%= r.nama_kriteria %></td>
+              <% } %>
+              <td class="text-end">
+                <div class="dropdown d-inline-block">
+                  <button type="button" class="action-menu-trigger" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Menu Aksi">
+                    <i data-lucide="more-vertical" style="width:15px;height:15px;"></i>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                      <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick='openMasterModal("update", <%- jsonRow %>)'>
+                        <i data-lucide="pencil" style="width:14px;height:14px;"></i> Edit
+                      </button>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                      <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger"
+                              data-confirm-delete data-action="delete" data-id="<%= pkVal %>" data-label="<%= r[cfg.cols[0]] || 'item ini' %>">
+                        <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Hapus
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+    <%- renderPagination(pagination, { tab, q }) %>
+  <% } %>
+</div>
+
+<!-- Modal Tambah/Edit Master -->
+<div class="modal fade" id="masterModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="masterModalTitle">Tambah <%= cfg.label %></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="tab" value="<%= tab %>">
+        <input type="hidden" name="action" id="masterAction" value="create">
+        <input type="hidden" name="id" id="masterId" value="">
+        <div class="modal-body">
+          <% if (tab === 'prodi') { %>
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="form-label">Nama Program Studi</label>
+                <input type="text" name="nama_prodi" id="f_nama_prodi" class="form-control" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Jenjang</label>
+                <select name="jenjang" id="f_jenjang" class="form-select">
+                  <% ['D3','D4','S1','S2','S3'].forEach((j) => { %>
+                    <option value="<%= j %>"><%= j %></option>
+                  <% }); %>
+                </select>
+              </div>
+            </div>
+          <% } else if (tab === 'topik') { %>
+            <div>
+              <label class="form-label">Nama Topik Skripsi</label>
+              <input type="text" name="nama_topik" id="f_nama_topik" class="form-control" required>
+            </div>
+          <% } else if (tab === 'validasi') { %>
+            <div>
+              <label class="form-label">Nama Jenis Validasi</label>
+              <input type="text" name="nama_validasi" id="f_nama_validasi" class="form-control" required>
+            </div>
+          <% } else if (tab === 'kompetisi' || tab === 'barang') { %>
+            <div>
+              <label class="form-label">Nama Kategori</label>
+              <input type="text" name="nama_kategori" id="f_nama_kategori" class="form-control" required>
+            </div>
+          <% } else if (tab === 'kriteria') { %>
+            <div>
+              <label class="form-label">Nama Kriteria Akreditasi</label>
+              <input type="text" name="nama_kriteria" id="f_nama_kriteria" class="form-control" required>
+            </div>
+          <% } %>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<%
+  const pkField = cfg.pk;
+  const tabLabel = cfg.label;
+  const extraScriptsHtml = `
+<script>
+const masterModal = new bootstrap.Modal(document.getElementById('masterModal'));
+function openMasterModal(mode, row = null) {
+  document.getElementById('masterAction').value = mode;
+  document.getElementById('masterModalTitle').textContent = (mode === 'create' ? 'Tambah ' : 'Edit ') + '${tabLabel}';
+  document.getElementById('masterId').value = row ? row['${pkField}'] : '';
+
+  const fields = ['nama_prodi','jenjang','nama_topik','nama_validasi','nama_kategori','nama_kriteria'];
+  fields.forEach((f) => {
+    const el = document.getElementById('f_' + f);
+    if (el) {
+      el.value = row && row[f] !== undefined && row[f] !== null ? row[f] : (f === 'jenjang' ? 'S1' : '');
+    }
+  });
+  masterModal.show();
+}
+</script>`;
+%>
+
+<%- include('../partials/footer', { extraScriptsHtml }) %>

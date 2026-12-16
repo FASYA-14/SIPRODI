@@ -1,0 +1,282 @@
+<%- include('../partials/header') %>
+
+<div class="page-header">
+  <div>
+    <div class="page-breadcrumb-inline">Mutu &amp; Riset / Penelitian &amp; Publikasi</div>
+    <h1 class="page-title">Penelitian Dosen &amp; Publikasi Ilmiah</h1>
+    <p class="page-subtitle">Portofolio penelitian dosen serta luaran publikasi jurnal akademik program studi.</p>
+  </div>
+  <% if (canEdit) { %>
+    <div class="page-actions">
+      <% if (tab === 'penelitian') { %>
+        <button type="button" class="btn btn-siprodi-primary" onclick="openPenelitianModal('create')">
+          <i data-lucide="plus" style="width:16px;height:16px;"></i> Tambah Penelitian
+        </button>
+      <% } else { %>
+        <button type="button" class="btn btn-siprodi-primary" onclick="openPublikasiModal('create')">
+          <i data-lucide="plus" style="width:16px;height:16px;"></i> Tambah Publikasi
+        </button>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+
+<div class="siprodi-tabs">
+  <a href="?tab=penelitian" class="siprodi-tab <%= tab === 'penelitian' ? 'active' : '' %>">Penelitian Dosen</a>
+  <a href="?tab=publikasi" class="siprodi-tab <%= tab === 'publikasi' ? 'active' : '' %>">Luaran Publikasi</a>
+</div>
+
+<div class="enterprise-card">
+  <form method="get" class="module-toolbar">
+    <input type="hidden" name="tab" value="<%= tab %>">
+    <div class="toolbar-filters">
+      <div class="toolbar-search">
+        <i data-lucide="search" class="toolbar-search-icon" style="width:15px;height:15px;"></i>
+        <input type="search" name="q" value="<%= q %>" class="form-control" placeholder="Cari judul, dosen, atau jurnal...">
+      </div>
+      <select name="tahun" class="form-select" style="width:auto;min-width:140px;">
+        <option value="">Semua Tahun</option>
+        <% tahunList.forEach((th) => { %>
+          <option value="<%= th %>" <%= String(filterTahun) === String(th) ? 'selected' : '' %>><%= th %></option>
+        <% }); %>
+      </select>
+      <button type="submit" class="btn btn-siprodi-outline">Filter</button>
+      <% if (q !== '' || filterTahun !== '') { %>
+        <a href="?tab=<%= encodeURIComponent(tab) %>" class="btn btn-siprodi-outline">Reset</a>
+      <% } %>
+    </div>
+    <div class="text-secondary" style="font-size:12.5px;"><strong class="tabular-nums"><%= pagination.total %></strong> entri</div>
+  </form>
+
+  <% if (!rows || rows.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-state-icon"><i data-lucide="flask-conical" style="width:22px;height:22px;"></i></div>
+      <div class="empty-state-title">Belum Ada Data</div>
+      <div class="empty-state-desc">Tidak ada penelitian atau publikasi yang sesuai dengan filter.</div>
+    </div>
+  <% } else if (tab === 'penelitian') { %>
+    <div class="table-responsive-siprodi">
+      <table class="siprodi-table">
+        <thead>
+          <tr>
+            <th>Tahun</th>
+            <th>Judul Penelitian</th>
+            <th>Dosen Peneliti</th>
+            <th>Publikasi</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((r) => {
+            const jsonRow = e(JSON.stringify(r));
+          %>
+            <tr>
+              <td class="tabular-nums fw-semibold"><%= r.tahun %></td>
+              <td class="cell-primary" style="max-width:360px;"><%= r.judul_penelitian %></td>
+              <td><%- userAvatar(r.nama_dosen) %></td>
+              <td><span class="siprodi-badge badge-info tabular-nums"><%= Number(r.jml_publikasi) %> artikel</span></td>
+              <td class="text-end">
+                <% if (canEdit) { %>
+                  <div class="dropdown d-inline-block">
+                    <button type="button" class="action-menu-trigger" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Menu Aksi">
+                      <i data-lucide="more-vertical" style="width:15px;height:15px;"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick='openPenelitianModal("update", <%- jsonRow %>)'>
+                          <i data-lucide="pencil" style="width:14px;height:14px;"></i> Edit Penelitian
+                        </button>
+                      </li>
+                      <li><hr class="dropdown-divider"></li>
+                      <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger"
+                                data-confirm-delete data-action="delete_penelitian" data-id="<%= Number(r.id_penelitian) %>" data-label="<%= r.judul_penelitian %>">
+                          <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Hapus
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                <% } else { %>
+                  <span class="text-secondary" style="font-size:12px;">Hanya Lihat</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } else { %>
+    <div class="table-responsive-siprodi">
+      <table class="siprodi-table">
+        <thead>
+          <tr>
+            <th>Tahun</th>
+            <th>Nama Jurnal</th>
+            <th>Penelitian Terkait</th>
+            <th>Dosen Peneliti</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((r) => {
+            const jsonRow = e(JSON.stringify(r));
+          %>
+            <tr>
+              <td class="tabular-nums fw-semibold"><%= r.tahun %></td>
+              <td class="cell-primary"><%= r.nama_jurnal %></td>
+              <td style="max-width:320px;"><%= r.judul_penelitian %></td>
+              <td><%- userAvatar(r.nama_dosen) %></td>
+              <td class="text-end">
+                <% if (canEdit) { %>
+                  <div class="dropdown d-inline-block">
+                    <button type="button" class="action-menu-trigger" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Menu Aksi">
+                      <i data-lucide="more-vertical" style="width:15px;height:15px;"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick='openPublikasiModal("update", <%- jsonRow %>)'>
+                          <i data-lucide="pencil" style="width:14px;height:14px;"></i> Edit Publikasi
+                        </button>
+                      </li>
+                      <li><hr class="dropdown-divider"></li>
+                      <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger"
+                                data-confirm-delete data-action="delete_publikasi" data-id="<%= Number(r.id_publikasi) %>" data-label="<%= r.nama_jurnal %>">
+                          <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Hapus
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                <% } else { %>
+                  <span class="text-secondary" style="font-size:12px;">Hanya Lihat</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <%- renderPagination(pagination, { tab, q, tahun: filterTahun }) %>
+</div>
+
+<!-- Modal Penelitian -->
+<div class="modal fade" id="penelitianModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="penModalTitle">Tambah Penelitian Dosen</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="action" value="save_penelitian">
+        <input type="hidden" name="tab" value="penelitian">
+        <input type="hidden" name="id" id="pn_id" value="0">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label">Dosen Peneliti</label>
+              <select name="nidn" id="pn_nidn" class="form-select" required>
+                <% dosenList.forEach((d) => { %>
+                  <option value="<%= d.nidn %>"><%= d.nama %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Tahun</label>
+              <input type="number" name="tahun" id="pn_tahun" class="form-control" value="2026" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Judul Penelitian</label>
+              <textarea name="judul_penelitian" id="pn_judul" class="form-control" rows="3" required></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Publikasi -->
+<div class="modal fade" id="publikasiModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="pubModalTitle">Tambah Publikasi Ilmiah</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="action" value="save_publikasi">
+        <input type="hidden" name="tab" value="publikasi">
+        <input type="hidden" name="id" id="pb_id" value="0">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Penelitian Induk</label>
+              <select name="id_penelitian" id="pb_penelitian" class="form-select" required>
+                <% penelitianOptions.forEach((po) => { %>
+                  <option value="<%= Number(po.id_penelitian) %>"><%= mbStrimwidth(po.judul_penelitian, 0, 70, '...') %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-md-8">
+              <label class="form-label">Nama Jurnal / Prosiding</label>
+              <input type="text" name="nama_jurnal" id="pb_jurnal" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Tahun</label>
+              <input type="number" name="tahun" id="pb_tahun" class="form-control" value="2026" required>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<%
+  const extraScriptsHtml = `
+<script>
+const penelitianModal = new bootstrap.Modal(document.getElementById('penelitianModal'));
+const publikasiModal = new bootstrap.Modal(document.getElementById('publikasiModal'));
+
+function openPenelitianModal(mode, row = null) {
+  document.getElementById('penModalTitle').textContent = mode === 'create' ? 'Tambah Penelitian Dosen' : 'Edit Penelitian Dosen';
+  document.getElementById('pn_id').value = row ? row.id_penelitian : 0;
+  if (row) {
+    document.getElementById('pn_nidn').value = row.nidn;
+    document.getElementById('pn_judul').value = row.judul_penelitian;
+    document.getElementById('pn_tahun').value = row.tahun;
+  } else {
+    document.getElementById('pn_judul').value = '';
+  }
+  penelitianModal.show();
+}
+
+function openPublikasiModal(mode, row = null) {
+  document.getElementById('pubModalTitle').textContent = mode === 'create' ? 'Tambah Publikasi Ilmiah' : 'Edit Publikasi Ilmiah';
+  document.getElementById('pb_id').value = row ? row.id_publikasi : 0;
+  if (row) {
+    document.getElementById('pb_penelitian').value = row.id_penelitian;
+    document.getElementById('pb_jurnal').value = row.nama_jurnal;
+    document.getElementById('pb_tahun').value = row.tahun;
+  } else {
+    document.getElementById('pb_jurnal').value = '';
+  }
+  publikasiModal.show();
+}
+</script>`;
+%>
+
+<%- include('../partials/footer', { extraScriptsHtml }) %>

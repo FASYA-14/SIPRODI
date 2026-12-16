@@ -1,0 +1,240 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isStaffEditor() {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/staff_roles/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'nim', 'nidn', 'idProdi', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 150
+        && data.role in ['Mahasiswa', 'Dosen', 'Pengelola Prodi', 'Administrator']
+        && (!('nim' in data) || (data.nim is string && data.nim.size() <= 32))
+        && (!('nidn' in data) || (data.nidn is string && data.nidn.size() <= 32))
+        && (!('idProdi' in data) || (data.idProdi is number && data.idProdi >= 1 && data.idProdi <= 999))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminGrant(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'grantedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.role == 'Administrator'
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidStaffRoleGrant(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.role in ['Administrator', 'Pengelola Prodi', 'Dosen']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidServiceRequest(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'namaPemohon', 'emailPemohon', 'jenisLayanan',
+          'judulPermintaan', 'deskripsi', 'status', 'catatanAdmin',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'namaPemohon', 'emailPemohon', 'jenisLayanan',
+          'judulPermintaan', 'deskripsi', 'status', 'catatanAdmin',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.namaPemohon is string && data.namaPemohon.size() >= 1 && data.namaPemohon.size() <= 150
+        && data.emailPemohon is string && data.emailPemohon.size() >= 3 && data.emailPemohon.size() <= 180
+        && data.jenisLayanan is string && data.jenisLayanan.size() >= 1 && data.jenisLayanan.size() <= 120
+        && data.judulPermintaan is string && data.judulPermintaan.size() >= 3 && data.judulPermintaan.size() <= 220
+        && data.deskripsi is string && data.deskripsi.size() >= 3 && data.deskripsi.size() <= 3000
+        && data.status in [
+          'Menunggu Persetujuan',
+          'Sedang Ditinjau',
+          'Memerlukan Perbaikan',
+          'Disetujui',
+          'Ditolak',
+          'Selesai'
+        ]
+        && data.catatanAdmin is string && data.catatanAdmin.size() <= 1500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['ownerUid', 'actorName', 'action', 'detail', 'createdAt'])
+        && data.keys().hasOnly(['ownerUid', 'actorName', 'action', 'detail', 'createdAt'])
+        && isValidId(data.ownerUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 150
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 120
+        && data.detail is string && data.detail.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
+    // User Profiles (PII isolated to owner or staff/admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isStaffEditor());
+      allow list: if isStaffEditor();
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || incoming().role in ['Mahasiswa', 'Dosen']);
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            request.auth.uid == userId
+            && (incoming().role == existing().role || incoming().role == 'Mahasiswa')
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'nim', 'nidn', 'idProdi', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admin Role Grants
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isAdmin()
+        && isValidAdminGrant(incoming())
+        && incoming().uid == userId
+        && incoming().grantedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // Staff Editor Role Grants (Administrator, Pengelola Prodi, Dosen)
+    match /staff_roles/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isAdmin()
+        && isValidStaffRoleGrant(incoming())
+        && incoming().uid == userId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isAdmin()
+        && isValidStaffRoleGrant(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'email', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Service Requests (Mahasiswa can create & resubmit; ONLY Admin/Pengelola Prodi/Dosen can process/complete)
+    match /permintaan_layanan/{requestId} {
+      allow get: if isValidId(requestId)
+        && isSignedIn()
+        && (existing().ownerUid == request.auth.uid || isStaffEditor());
+      allow list: if isSignedIn()
+        && (existing().ownerUid == request.auth.uid || isStaffEditor());
+      allow create: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidServiceRequest(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'Menunggu Persetujuan'
+        && incoming().catatanAdmin == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidServiceRequest(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Admin override
+          isAdmin()
+          || (
+            // Tier 2: Staff/Dosen processing (locked once Selesai)
+            isStaffEditor()
+            && existing().status != 'Selesai'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'catatanAdmin', 'updatedAt'])
+          )
+          || (
+            // Tier 3: Student/owner resubmission only when Memerlukan Perbaikan / Ditolak
+            existing().ownerUid == request.auth.uid
+            && existing().status in ['Memerlukan Perbaikan', 'Ditolak']
+            && incoming().status == 'Menunggu Persetujuan'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['judulPermintaan', 'deskripsi', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // Activity Logs (Append-only per authenticated owner)
+    match /app_activities/{activityId} {
+      allow get: if isValidId(activityId)
+        && isSignedIn()
+        && (existing().ownerUid == request.auth.uid || isStaffEditor());
+      allow list: if isSignedIn()
+        && (existing().ownerUid == request.auth.uid || isStaffEditor());
+      allow create: if isValidId(activityId)
+        && isVerifiedUser()
+        && isValidActivityLog(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

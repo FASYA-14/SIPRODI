@@ -1,0 +1,223 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna terautentikasi Google pada portal akademik SIPRODI.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Mahasiswa", "Dosen", "Pengelola Prodi", "Administrator"]
+        },
+        "nim": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "nidn": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "idProdi": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Daftar pengguna dengan hak akses Administrator penuh.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Administrator"]
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "grantedAt"]
+    },
+    "StaffRoleGrant": {
+      "title": "StaffRoleGrant",
+      "description": "Hak akses staf penyunting dan pemroses status (Administrator, Pengelola Prodi, atau Dosen).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Administrator", "Pengelola Prodi", "Dosen"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "updatedAt"]
+    },
+    "ServiceRequest": {
+      "title": "ServiceRequest",
+      "description": "Pengajuan layanan akademik mahasiswa atau dosen beserta status pemrosesannya.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "namaPemohon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "emailPemohon": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "jenisLayanan": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "judulPermintaan": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 220
+        },
+        "deskripsi": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3000
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Menunggu Persetujuan",
+            "Sedang Ditinjau",
+            "Memerlukan Perbaikan",
+            "Disetujui",
+            "Ditolak",
+            "Selesai"
+          ]
+        },
+        "catatanAdmin": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "namaPemohon",
+        "emailPemohon",
+        "jenisLayanan",
+        "judulPermintaan",
+        "deskripsi",
+        "status",
+        "catatanAdmin",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Catatan aktivitas pengguna di portal SIPRODI.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "actorName", "action", "detail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pengguna terisolasi (hanya pemilik atau staf berwenang)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Dokumen penentu hak akses Administrator."
+    },
+    "/staff_roles/{userId}": {
+      "schema": { "$ref": "#/entities/StaffRoleGrant" },
+      "description": "Dokumen penentu hak akses penyunting (Administrator, Pengelola Prodi, Dosen)."
+    },
+    "/permintaan_layanan/{requestId}": {
+      "schema": { "$ref": "#/entities/ServiceRequest" },
+      "description": "Pengajuan layanan akademik dengan pemrosesan khusus staf/dosen."
+    },
+    "/app_activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Log aktivitas tersinkronisasi per pengguna."
+    }
+  }
+}

@@ -1,0 +1,279 @@
+<%- include('../partials/header') %>
+
+<div class="page-header">
+  <div>
+    <div class="page-breadcrumb-inline">Sarana &amp; Prasarana / Peminjaman</div>
+    <h1 class="page-title">Peminjaman &amp; Pengembalian Sarana</h1>
+    <p class="page-subtitle">Sirkulasi peminjaman alat laboratorium dan multimedia, persetujuan, serta pencatatan pengembalian.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-siprodi-primary" data-bs-toggle="modal" data-bs-target="#pinjamModal">
+      <i data-lucide="plus" style="width:16px;height:16px;"></i> Ajukan Peminjaman
+    </button>
+  </div>
+</div>
+
+<div class="enterprise-card">
+  <form method="get" class="module-toolbar">
+    <div class="toolbar-filters">
+      <div class="toolbar-search">
+        <i data-lucide="search" class="toolbar-search-icon" style="width:15px;height:15px;"></i>
+        <input type="search" name="q" value="<%= q %>" class="form-control" placeholder="Cari nama atau NIM peminjam...">
+      </div>
+      <select name="status" class="form-select" style="width:auto;min-width:150px;">
+        <option value="">Semua Status</option>
+        <% ['Diajukan','Disetujui','Ditolak','Dikembalikan'].forEach((st) => { %>
+          <option value="<%= st %>" <%= filterStatus === st ? 'selected' : '' %>><%= st %></option>
+        <% }); %>
+      </select>
+      <button type="submit" class="btn btn-siprodi-outline">Terapkan</button>
+      <% if (q !== '' || filterStatus !== '') { %>
+        <a href="peminjaman.php" class="btn btn-siprodi-outline">Reset</a>
+      <% } %>
+    </div>
+    <div class="text-secondary" style="font-size:12.5px;"><strong class="tabular-nums"><%= pagination.total %></strong> transaksi</div>
+  </form>
+
+  <% if (!rows || rows.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-state-icon"><i data-lucide="arrow-left-right" style="width:22px;height:22px;"></i></div>
+      <div class="empty-state-title">Belum Ada Transaksi Peminjaman</div>
+      <div class="empty-state-desc">Tidak ditemukan transaksi peminjaman sesuai filter Anda.</div>
+    </div>
+  <% } else { %>
+    <div class="table-responsive-siprodi">
+      <table class="siprodi-table">
+        <thead>
+          <tr>
+            <th>Tanggal Pinjam</th>
+            <th>Peminjam</th>
+            <th>Barang Dipinjam</th>
+            <th>Tanggal Kembali</th>
+            <th>Status</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((r) => { %>
+            <tr>
+              <td class="tabular-nums fw-semibold"><%= formatTanggal(r.tanggal_pinjam) %></td>
+              <td><%- userAvatar(r.nama_mahasiswa, r.nim && r.nim !== '-' ? 'NIM ' + r.nim : 'Peminjam') %></td>
+              <td style="max-width:260px;font-weight:500;"><%= r.daftar_barang || '-' %></td>
+              <td data-return-date-cell>
+                <% if (r.tanggal_kembali) { %>
+                  <span class="tabular-nums"><%= formatTanggal(r.tanggal_kembali) %></span>
+                <% } else { %>
+                  <span class="text-secondary" style="font-size:12px;">Belum kembali</span>
+                <% } %>
+              </td>
+              <td data-status-cell><%- statusBadge(r.status_peminjaman) %></td>
+              <td class="text-end">
+                <% if (canEdit) { %>
+                  <div class="d-inline-flex align-items-center gap-1">
+                    <% if (r.status_peminjaman === 'Diajukan') { %>
+                      <button type="button"
+                              class="btn btn-siprodi-primary btn-sm py-1 px-2 js-quick-status"
+                              data-api-url="<%= appUrl('api/status/peminjaman') %>"
+                              data-payload="<%= e(JSON.stringify({ id_peminjaman: Number(r.id_peminjaman), status_peminjaman: 'Disetujui' })) %>">
+                        Setujui
+                      </button>
+                      <button type="button"
+                              class="btn btn-siprodi-outline btn-sm py-1 px-2 text-danger js-quick-status"
+                              data-api-url="<%= appUrl('api/status/peminjaman') %>"
+                              data-payload="<%= e(JSON.stringify({ id_peminjaman: Number(r.id_peminjaman), status_peminjaman: 'Ditolak' })) %>">
+                        Tolak
+                      </button>
+                    <% } else if (r.status_peminjaman === 'Disetujui') { %>
+                      <button type="button"
+                              class="btn btn-siprodi-outline btn-sm py-1 px-2 text-primary js-quick-status"
+                              data-api-url="<%= appUrl('api/status/peminjaman') %>"
+                              data-payload="<%= e(JSON.stringify({ id_peminjaman: Number(r.id_peminjaman), status_peminjaman: 'Dikembalikan' })) %>">
+                        Kembalikan
+                      </button>
+                    <% } %>
+                    <div class="dropdown d-inline-block">
+                      <button type="button" class="action-menu-trigger" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Menu Aksi">
+                        <i data-lucide="more-vertical" style="width:15px;height:15px;"></i>
+                      </button>
+                      <ul class="dropdown-menu dropdown-menu-end">
+                        <% if (r.status_peminjaman === 'Diajukan') { %>
+                          <li>
+                            <form method="post">
+                              <%- csrfField() %>
+                              <input type="hidden" name="action" value="ubah_status">
+                              <input type="hidden" name="id_peminjaman" value="<%= Number(r.id_peminjaman) %>">
+                              <input type="hidden" name="status_peminjaman" value="Disetujui">
+                              <button type="submit" class="dropdown-item d-flex align-items-center gap-2 text-success">
+                                <i data-lucide="check" style="width:14px;height:14px;"></i> Setujui Peminjaman
+                              </button>
+                            </form>
+                          </li>
+                          <li>
+                            <form method="post">
+                              <%- csrfField() %>
+                              <input type="hidden" name="action" value="ubah_status">
+                              <input type="hidden" name="id_peminjaman" value="<%= Number(r.id_peminjaman) %>">
+                              <input type="hidden" name="status_peminjaman" value="Ditolak">
+                              <button type="submit" class="dropdown-item d-flex align-items-center gap-2 text-warning">
+                                <i data-lucide="x" style="width:14px;height:14px;"></i> Tolak Peminjaman
+                              </button>
+                            </form>
+                          </li>
+                        <% } else if (r.status_peminjaman === 'Disetujui') { %>
+                          <li>
+                            <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-primary"
+                                    onclick='openKembaliModal(<%= Number(r.id_peminjaman) %>, <%- e(JSON.stringify(r.nama_mahasiswa + " — " + (r.daftar_barang || ""))) %>)'>
+                              <i data-lucide="corner-down-left" style="width:14px;height:14px;"></i> Proses Pengembalian
+                            </button>
+                          </li>
+                        <% } %>
+                        <li>
+                          <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger"
+                                  data-confirm-delete data-action="delete" data-id="<%= Number(r.id_peminjaman) %>" data-label="peminjaman #<%= Number(r.id_peminjaman) %>">
+                            <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Hapus
+                          </button>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                <% } else { %>
+                  <span class="text-secondary" style="font-size:12px;">Hanya Lihat</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+    <%- renderPagination(pagination, { q, status: filterStatus }) %>
+  <% } %>
+</div>
+
+<!-- Modal Ajukan Peminjaman -->
+<div class="modal fade" id="pinjamModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Ajukan Peminjaman Sarana</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="action" value="create_peminjaman">
+        <div class="modal-body">
+          <div class="row g-3 mb-3">
+            <div class="col-md-7">
+              <label class="form-label">Nama Peminjam</label>
+              <input type="text"
+                     name="nama_peminjam"
+                     class="form-control"
+                     list="mahasiswaNameList"
+                     data-mhs-pair="nim"
+                     value="<%= !canEdit && user ? (user.nama_lengkap || '') : '' %>"
+                     placeholder="Ketik nama peminjam..."
+                     required>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label">NIM (Opsional)</label>
+              <input type="text"
+                     name="nim"
+                     class="form-control"
+                     list="mahasiswaNimList"
+                     data-mhs-pair="nama"
+                     value="<%= !canEdit && user && user.nim ? user.nim : '' %>"
+                     placeholder="Contoh: 2502231">
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-8">
+              <label class="form-label">Barang Inventaris</label>
+              <select name="id_barang" class="form-select" required>
+                <% barangList.forEach((b) => { %>
+                  <option value="<%= Number(b.id_barang) %>"><%= b.kode_barang + ' — ' + b.nama_barang + ' (' + b.kondisi + ')' %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Jumlah</label>
+              <input type="number" name="jumlah_pinjam" class="form-control" min="1" value="1" required>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="<%= canEdit ? 'col-md-6' : 'col-12' %>">
+              <label class="form-label">Tanggal Pinjam</label>
+              <input type="date" name="tanggal_pinjam" class="form-control" value="<%= todayDate %>" required>
+            </div>
+            <% if (canEdit) { %>
+              <div class="col-md-6">
+                <label class="form-label">Status Awal</label>
+                <select name="status_peminjaman" class="form-select">
+                  <option value="Diajukan">Diajukan</option>
+                  <option value="Disetujui">Disetujui</option>
+                </select>
+              </div>
+            <% } else { %>
+              <input type="hidden" name="status_peminjaman" value="Diajukan">
+            <% } %>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Catat Peminjaman</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Pengembalian -->
+<div class="modal fade" id="kembaliModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Pengembalian Sarana</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="action" value="kembalikan">
+        <input type="hidden" name="id_peminjaman" id="km_id" value="0">
+        <div class="modal-body">
+          <div class="text-secondary mb-3" style="font-size:12.5px;" id="km_info"></div>
+          <div>
+            <label class="form-label">Tanggal Kembali</label>
+            <input type="date" name="tanggal_kembali" class="form-control" value="<%= todayDate %>" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Konfirmasi Kembali</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<datalist id="mahasiswaNameList">
+  <% mahasiswaList.forEach((m) => { %>
+    <option value="<%= m.nama %>" data-nim="<%= m.nim %>"><%= m.nim %> — <%= m.nama %></option>
+  <% }); %>
+</datalist>
+<datalist id="mahasiswaNimList">
+  <% mahasiswaList.forEach((m) => { %>
+    <option value="<%= m.nim %>" data-nama="<%= m.nama %>"><%= m.nama %></option>
+  <% }); %>
+</datalist>
+
+<%
+  const extraScriptsHtml = `
+<script>
+const kembaliModal = new bootstrap.Modal(document.getElementById('kembaliModal'));
+function openKembaliModal(id, info) {
+  document.getElementById('km_id').value = id;
+  document.getElementById('km_info').textContent = info;
+  kembaliModal.show();
+}
+</script>`;
+%>
+
+<%- include('../partials/footer', { extraScriptsHtml }) %>

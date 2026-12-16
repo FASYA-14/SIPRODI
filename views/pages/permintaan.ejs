@@ -1,0 +1,400 @@
+<%- include('../partials/header') %>
+
+<div class="page-header">
+  <div>
+    <div class="page-breadcrumb-inline"><%= canProcess ? 'Pengelola & Dosen / Pusat Kendali Pengajuan' : 'Portal Mahasiswa / Layanan & Pengajuan' %></div>
+    <h1 class="page-title"><%= pageTitle %></h1>
+    <p class="page-subtitle">
+      <%= canProcess
+        ? 'Terima pengajuan pengguna, periksa lampiran dokumen, proses atau selesaikan pengajuan, dan pantau riwayat proses.'
+        : 'Ajukan layanan akademik dengan lampiran dokumen, pantau status persetujuan, baca tanggapan pengelola, atau ajukan perbaikan.' %>
+    </p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-siprodi-primary" data-bs-toggle="modal" data-bs-target="#sendRequestModal">
+      <i data-lucide="plus" style="width:16px;height:16px;"></i> Kirim Pengajuan Baru
+    </button>
+  </div>
+</div>
+
+<!-- Status Tabs -->
+<div class="siprodi-tabs">
+  <a href="permintaan.php" class="siprodi-tab <%= filterStatus === '' ? 'active' : '' %>">Semua (<%= totalAllRequests %>)</a>
+  <% allStatuses.forEach((st) => { %>
+    <a href="?status=<%= encodeURIComponent(st) %>" class="siprodi-tab <%= filterStatus === st ? 'active' : '' %>">
+      <%= st %> (<%= Number(statusCounts[st] || 0) %>)
+    </a>
+  <% }); %>
+</div>
+
+<div class="enterprise-card">
+  <form method="get" class="module-toolbar">
+    <% if (filterStatus !== '') { %>
+      <input type="hidden" name="status" value="<%= filterStatus %>">
+    <% } %>
+    <div class="toolbar-filters">
+      <div class="toolbar-search">
+        <i data-lucide="search" class="toolbar-search-icon" style="width:15px;height:15px;"></i>
+        <input type="search" name="q" value="<%= q %>" class="form-control" placeholder="Cari pemohon, judul, atau isi...">
+      </div>
+      <select name="jenis" class="form-select" style="width:auto;min-width:190px;">
+        <option value="">Semua Jenis Layanan</option>
+        <% serviceTypes.forEach((sv) => { %>
+          <option value="<%= sv %>" <%= filterJenis === sv ? 'selected' : '' %>><%= sv %></option>
+        <% }); %>
+      </select>
+      <button type="submit" class="btn btn-siprodi-outline">Terapkan</button>
+      <% if (q !== '' || filterStatus !== '' || filterJenis !== '') { %>
+        <a href="permintaan.php" class="btn btn-siprodi-outline">Reset</a>
+      <% } %>
+    </div>
+    <div class="text-secondary" style="font-size:12.5px;"><strong class="tabular-nums"><%= pagination.total %></strong> pengajuan</div>
+  </form>
+
+  <% if (!rows || rows.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-state-icon"><i data-lucide="inbox" style="width:22px;height:22px;"></i></div>
+      <div class="empty-state-title">Belum Ada Pengajuan</div>
+      <div class="empty-state-desc">Belum ada pengajuan yang sesuai dengan filter saat ini.</div>
+      <button type="button" class="btn btn-siprodi-primary" data-bs-toggle="modal" data-bs-target="#sendRequestModal">Buat Pengajuan</button>
+    </div>
+  <% } else { %>
+    <div class="table-responsive-siprodi">
+      <table class="siprodi-table">
+        <thead>
+          <tr>
+            <th>ID &amp; Waktu</th>
+            <th>Pemohon</th>
+            <th>Layanan &amp; Judul</th>
+            <th>Lampiran</th>
+            <th>Status</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((r) => {
+            const pid = Number(r.id_permintaan);
+            const jsonRow = e(JSON.stringify(r));
+          %>
+            <tr>
+              <td class="tabular-nums">
+                <div class="fw-semibold">#<%= pid %></div>
+                <div class="cell-secondary"><%= formatTanggal(r.created_at, true) %></div>
+              </td>
+              <td><%- userAvatar(r.nama_pemohon, r.email_pemohon) %></td>
+              <td style="max-width:310px;">
+                <span class="badge bg-light text-dark border mb-1"><%= r.jenis_layanan %></span>
+                <div class="cell-primary"><%= r.judul_permintaan %></div>
+                <% if (r.catatan_admin) { %>
+                  <div class="cell-secondary text-truncate" title="<%= r.catatan_admin %>">Catatan Admin: <%= r.catatan_admin %></div>
+                <% } %>
+              </td>
+              <td>
+                <% if (r.lampiran_path) { %>
+                  <a href="<%= appUrl('download.php?id=' + pid) %>" class="btn btn-siprodi-outline btn-sm py-1 px-2" style="font-size:12px;">
+                    <i data-lucide="paperclip" style="width:13px;height:13px;"></i>
+                    <span class="text-truncate" style="max-width:110px;"><%= r.lampiran_nama %></span>
+                  </a>
+                <% } else { %>
+                  <span class="text-secondary" style="font-size:12px;">Tidak ada</span>
+                <% } %>
+              </td>
+              <td data-status-cell>
+                <%- statusBadge(r.status) %>
+                <div class="cell-secondary"><%= Number(r.jml_riwayat) %> riwayat proses</div>
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex align-items-center gap-1">
+                  <% if (canProcess && r.status !== 'Selesai') { %>
+                    <button type="button"
+                            class="btn btn-siprodi-outline btn-sm py-1 px-2 js-quick-status"
+                            data-api-url="<%= appUrl('api/status/permintaan') %>"
+                            data-payload="<%= e(JSON.stringify({ id_permintaan: pid, status: 'Sedang Ditinjau' })) %>"
+                            title="Tandai Sedang Diproses">
+                      Proses
+                    </button>
+                    <button type="button"
+                            class="btn btn-siprodi-primary btn-sm py-1 px-2 js-quick-status"
+                            data-api-url="<%= appUrl('api/status/permintaan') %>"
+                            data-payload="<%= e(JSON.stringify({ id_permintaan: pid, status: 'Selesai' })) %>"
+                            title="Tandai Selesai">
+                      Selesai
+                    </button>
+                  <% } %>
+                  <div class="dropdown d-inline-block">
+                    <button type="button" class="action-menu-trigger" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Menu Aksi">
+                      <i data-lucide="more-vertical" style="width:15px;height:15px;"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick='openDetailModal(<%- jsonRow %>)'>
+                          <i data-lucide="eye" style="width:14px;height:14px;"></i> Detail &amp; Riwayat
+                        </button>
+                      </li>
+                      <% if (canProcess) { %>
+                        <li>
+                          <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-primary" onclick='openDecisionModal(<%- jsonRow %>, "Disetujui")'>
+                            <i data-lucide="check-circle-2" style="width:14px;height:14px;"></i> Proses / ACC / Tolak
+                          </button>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                          <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger"
+                                  data-confirm-delete data-action="delete" data-id="<%= pid %>" data-label="<%= r.judul_permintaan %>">
+                            <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Hapus
+                          </button>
+                        </li>
+                      <% } else if (['Memerlukan Perbaikan', 'Ditolak'].includes(r.status)) { %>
+                        <li>
+                          <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-warning" onclick='openResubmitModal(<%- jsonRow %>)'>
+                            <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> Perbaiki &amp; Ajukan Ulang
+                          </button>
+                        </li>
+                      <% } %>
+                    </ul>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+    <%- renderPagination(pagination, { q, status: filterStatus, jenis: filterJenis }) %>
+  <% } %>
+</div>
+
+<!-- Modal Kirim Pengajuan Baru (User & Admin) -->
+<div class="modal fade" id="sendRequestModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Kirim Pengajuan Layanan</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" enctype="multipart/form-data" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="action" value="create_request">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Nama Pemohon</label>
+            <input type="text" name="nama_pemohon" class="form-control" value="<%= user ? (user.nama_lengkap || user.username || '') : '' %>" placeholder="Ketik nama pemohon..." required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Pilih Layanan</label>
+            <select name="jenis_layanan" class="form-select" required>
+              <% serviceTypes.forEach((sv) => { %>
+                <option value="<%= sv %>"><%= sv %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Judul Pengajuan</label>
+            <input type="text" name="judul_permintaan" class="form-control" placeholder="Contoh: Pengajuan Validasi Instrumen Bab 3" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Deskripsi Lengkap</label>
+            <textarea name="deskripsi" class="form-control" rows="4" placeholder="Jelaskan keperluan dan detail pengajuan Anda..." required></textarea>
+          </div>
+          <div>
+            <label class="form-label">Lampirkan Dokumen (Opsional · PDF, DOC, DOCX, JPG, PNG · Maks. 5 MB)</label>
+            <input type="file" name="lampiran" class="form-control" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Kirim Pengajuan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Perbaikan & Ajukan Ulang (Pengguna) -->
+<div class="modal fade" id="resubmitModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Perbaiki &amp; Ajukan Ulang</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" enctype="multipart/form-data" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="action" value="resubmit_request">
+        <input type="hidden" name="id_permintaan" id="rs_id" value="0">
+        <div class="modal-body">
+          <div class="alert alert-warning py-2 px-3 mb-3" style="font-size:12.5px;" id="rs_admin_note"></div>
+          <div class="mb-3">
+            <label class="form-label">Judul Pengajuan</label>
+            <input type="text" name="judul_permintaan" id="rs_judul" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Deskripsi yang Diperbarui</label>
+            <textarea name="deskripsi" id="rs_deskripsi" class="form-control" rows="3" required></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Unggah Dokumen Revisi (Kosongkan jika tetap)</label>
+            <input type="file" name="lampiran" class="form-control" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+          </div>
+          <div>
+            <label class="form-label">Ringkasan Perbaikan</label>
+            <input type="text" name="catatan_revisi" class="form-control" value="Dokumen dan rincian telah diperbaiki." required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Ajukan Ulang</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Keputusan Administrator -->
+<div class="modal fade" id="decisionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Keputusan Administrator</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="action" value="admin_decision">
+        <input type="hidden" name="id_permintaan" id="dc_id" value="0">
+        <div class="modal-body">
+          <div class="p-3 rounded-3 border bg-light mb-3" style="font-size:13px;">
+            <div class="fw-bold" id="dc_pemohon"></div>
+            <div class="text-secondary" id="dc_judul"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Status Keputusan</label>
+            <select name="status" id="dc_status" class="form-select" required>
+              <% allStatuses.forEach((st) => { %>
+                <option value="<%= st %>"><%= st %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Catatan / Alasan Keputusan</label>
+            <textarea name="catatan_admin" id="dc_catatan" class="form-control" rows="3" placeholder="Wajib diisi bila meminta perbaikan atau menolak..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Simpan Keputusan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Detail & Riwayat Proses Pengajuan -->
+<div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Detail &amp; Riwayat Pengajuan</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+      <div class="modal-footer" id="detailModalFooter">
+        <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%
+  const downloadBase = appUrl('download.php?id=');
+  const canProcessJs = canProcess ? 'true' : 'false';
+  const rowsJsonScript = JSON.stringify(rows || []).replace(/<\//g, '<\\/');
+  const extraScriptsHtml = `
+<script>
+const pageRowsData = ${rowsJsonScript};
+const detailModal = new bootstrap.Modal(document.getElementById('detailModal'));
+const decisionModal = new bootstrap.Modal(document.getElementById('decisionModal'));
+const resubmitModal = new bootstrap.Modal(document.getElementById('resubmitModal'));
+
+function openDecisionModal(row, defaultStatus = 'Disetujui') {
+  document.getElementById('dc_id').value = row.id_permintaan;
+  document.getElementById('dc_pemohon').textContent = row.nama_pemohon + ' (' + row.email_pemohon + ')';
+  document.getElementById('dc_judul').textContent = row.jenis_layanan + ' — ' + row.judul_permintaan;
+  document.getElementById('dc_status').value = row.status === 'Menunggu Persetujuan' ? defaultStatus : row.status;
+  document.getElementById('dc_catatan').value = row.catatan_admin || '';
+  decisionModal.show();
+}
+
+function openResubmitModal(row) {
+  document.getElementById('rs_id').value = row.id_permintaan;
+  document.getElementById('rs_judul').value = row.judul_permintaan;
+  document.getElementById('rs_deskripsi').value = row.deskripsi;
+  document.getElementById('rs_admin_note').innerHTML = '<strong>Catatan Admin:</strong> ' + escapeHtml(row.catatan_admin || 'Silakan perbaiki pengajuan Anda.');
+  resubmitModal.show();
+}
+
+function openDetailModal(row) {
+  var riwayatHtml = (row.riwayat || []).map(function(rw) {
+    return '<div class="timeline-item">' +
+      '<span class="timeline-marker"></span>' +
+      '<div class="min-w-0 flex-grow-1">' +
+        '<div class="d-flex justify-content-between gap-2">' +
+          '<strong style="font-size:13px;">' + escapeHtml(rw.aksi) + ' &rarr; ' + escapeHtml(rw.status_sesudah) + '</strong>' +
+          '<span class="text-secondary" style="font-size:11.5px;">' + escapeHtml(rw.created_at) + '</span>' +
+        '</div>' +
+        '<div class="text-secondary" style="font-size:12px;">Oleh ' + escapeHtml(rw.nama_aktor) + (rw.catatan ? ' · ' + escapeHtml(rw.catatan) : '') + '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('') || '<div class="text-secondary" style="font-size:13px;">Belum ada riwayat proses.</div>';
+
+  var fileHtml = row.lampiran_path
+    ? '<a href="${downloadBase}' + row.id_permintaan + '" class="btn btn-siprodi-outline btn-sm mt-2">Unduh Lampiran: ' + escapeHtml(row.lampiran_nama) + '</a>'
+    : '<div class="text-secondary mt-1" style="font-size:12.5px;">Tidak ada dokumen lampiran.</div>';
+
+  var adminNoteHtml = row.catatan_admin
+    ? '<div class="p-3 rounded-3 border mb-3" style="background:var(--warning-soft);"><div class="fw-semibold" style="font-size:12.5px;">Tanggapan Administrator</div><div style="font-size:13px;">' + escapeHtml(row.catatan_admin) + '</div></div>'
+    : '';
+
+  document.getElementById('detailModalBody').innerHTML =
+    '<div class="p-3 rounded-3 border bg-light mb-3">' +
+      '<div class="d-flex justify-content-between align-items-start gap-2">' +
+        '<div>' +
+          '<span class="badge bg-white text-dark border mb-1">' + escapeHtml(row.jenis_layanan) + '</span>' +
+          '<h6 class="fw-bold mb-1">' + escapeHtml(row.judul_permintaan) + '</h6>' +
+          '<div class="text-secondary" style="font-size:12.5px;">Pemohon: ' + escapeHtml(row.nama_pemohon) + ' (' + escapeHtml(row.email_pemohon) + ')</div>' +
+        '</div>' +
+        '<span class="siprodi-badge badge-info">' + escapeHtml(row.status) + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="mb-3">' +
+      '<div class="fw-semibold mb-1" style="font-size:13px;">Deskripsi Pengajuan</div>' +
+      '<p class="mb-0 text-secondary" style="white-space:pre-line;font-size:13.5px;">' + escapeHtml(row.deskripsi) + '</p>' +
+      fileHtml +
+    '</div>' +
+    adminNoteHtml +
+    '<div>' +
+      '<div class="fw-semibold mb-2" style="font-size:13px;">Riwayat Proses</div>' +
+      '<div class="timeline-list">' + riwayatHtml + '</div>' +
+    '</div>';
+
+  var footer = document.getElementById('detailModalFooter');
+  if (${canProcessJs}) {
+    window._activeDetailRow = row;
+    footer.innerHTML =
+      '<button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Tutup</button>' +
+      '<button type="button" class="btn btn-siprodi-primary" onclick="detailModal.hide();openDecisionModal(window._activeDetailRow, \'Disetujui\')">Proses Keputusan</button>';
+  }
+  detailModal.show();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  const detailId = Number(new URLSearchParams(window.location.search).get('detail') || 0);
+  if (detailId > 0) {
+    const match = pageRowsData.find(function(item) { return Number(item.id_permintaan) === detailId; });
+    if (match) openDetailModal(match);
+  }
+});
+</script>`;
+%>
+
+<%- include('../partials/footer', { extraScriptsHtml }) %>

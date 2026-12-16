@@ -1,0 +1,278 @@
+<%- include('../partials/header') %>
+
+<div class="page-header">
+  <div>
+    <div class="page-breadcrumb-inline">Mutu &amp; Riset / Akreditasi</div>
+    <h1 class="page-title">Penjaminan Mutu &amp; Akreditasi</h1>
+    <p class="page-subtitle">Pengelolaan siklus periode akreditasi, pemetaan kriteria borang, dan portofolio bukti dukung.</p>
+  </div>
+  <div class="page-actions">
+    <% if (tab === 'periode') { %>
+      <button type="button" class="btn btn-siprodi-primary" onclick="openPeriodeModal('create')">
+        <i data-lucide="plus" style="width:16px;height:16px;"></i> Tambah Periode
+      </button>
+    <% } else { %>
+      <button type="button" class="btn btn-siprodi-primary" onclick="openBuktiModal('create')">
+        <i data-lucide="plus" style="width:16px;height:16px;"></i> Tambah Bukti Dukung
+      </button>
+    <% } %>
+  </div>
+</div>
+
+<div class="siprodi-tabs">
+  <a href="?tab=periode" class="siprodi-tab <%= tab === 'periode' ? 'active' : '' %>">Periode Akreditasi</a>
+  <a href="?tab=bukti" class="siprodi-tab <%= tab === 'bukti' ? 'active' : '' %>">Portofolio Bukti Akreditasi</a>
+</div>
+
+<div class="enterprise-card">
+  <form method="get" class="module-toolbar">
+    <input type="hidden" name="tab" value="<%= tab %>">
+    <div class="toolbar-filters">
+      <div class="toolbar-search">
+        <i data-lucide="search" class="toolbar-search-icon" style="width:15px;height:15px;"></i>
+        <input type="search" name="q" value="<%= q %>" class="form-control" placeholder="Cari periode, prodi, atau bukti...">
+      </div>
+      <button type="submit" class="btn btn-siprodi-outline">Cari</button>
+      <% if (q !== '') { %>
+        <a href="?tab=<%= encodeURIComponent(tab) %>" class="btn btn-siprodi-outline">Reset</a>
+      <% } %>
+    </div>
+    <div class="text-secondary" style="font-size:12.5px;"><strong class="tabular-nums"><%= pagination.total %></strong> entri</div>
+  </form>
+
+  <% if (!rows || rows.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-state-icon"><i data-lucide="award" style="width:22px;height:22px;"></i></div>
+      <div class="empty-state-title">Belum Ada Data</div>
+      <div class="empty-state-desc">Tidak ditemukan data akreditasi sesuai pencarian Anda.</div>
+    </div>
+  <% } else if (tab === 'periode') { %>
+    <div class="table-responsive-siprodi">
+      <table class="siprodi-table">
+        <thead>
+          <tr>
+            <th>Periode &amp; Program Studi</th>
+            <th>Tanggal Mulai</th>
+            <th>Tanggal Selesai</th>
+            <th>Bukti Dukung</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((r) => {
+            const jsonRow = e(JSON.stringify(r));
+          %>
+            <tr>
+              <td>
+                <div class="cell-primary"><%= r.nama_periode %></div>
+                <div class="cell-secondary"><%= r.jenjang + ' ' + r.nama_prodi %></div>
+              </td>
+              <td class="tabular-nums"><%= formatTanggal(r.tanggal_mulai) %></td>
+              <td class="tabular-nums"><%= formatTanggal(r.tanggal_selesai) %></td>
+              <td><span class="siprodi-badge badge-info tabular-nums"><%= Number(r.total_bukti) %> dokumen</span></td>
+              <td class="text-end">
+                <div class="dropdown d-inline-block">
+                  <button type="button" class="action-menu-trigger" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Menu Aksi">
+                    <i data-lucide="more-vertical" style="width:15px;height:15px;"></i>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                      <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick='openPeriodeModal("update", <%- jsonRow %>)'>
+                        <i data-lucide="pencil" style="width:14px;height:14px;"></i> Edit Periode
+                      </button>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                      <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger"
+                              data-confirm-delete data-action="delete_periode" data-id="<%= Number(r.id_periode) %>" data-label="<%= r.nama_periode %>">
+                        <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Hapus
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } else { %>
+    <div class="table-responsive-siprodi">
+      <table class="siprodi-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nama Bukti Dukung</th>
+            <th>Kriteria</th>
+            <th>Periode</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((r) => {
+            const jsonRow = e(JSON.stringify(r));
+          %>
+            <tr>
+              <td class="tabular-nums text-secondary">#<%= Number(r.id_bukti) %></td>
+              <td class="cell-primary"><%= r.nama_bukti %></td>
+              <td><span class="badge bg-light text-dark border"><%= r.nama_kriteria %></span></td>
+              <td><%= r.nama_periode %></td>
+              <td class="text-end">
+                <div class="dropdown d-inline-block">
+                  <button type="button" class="action-menu-trigger" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Menu Aksi">
+                    <i data-lucide="more-vertical" style="width:15px;height:15px;"></i>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                      <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick='openBuktiModal("update", <%- jsonRow %>)'>
+                        <i data-lucide="pencil" style="width:14px;height:14px;"></i> Edit Bukti
+                      </button>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                      <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger"
+                              data-confirm-delete data-action="delete_bukti" data-id="<%= Number(r.id_bukti) %>" data-label="<%= r.nama_bukti %>">
+                        <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Hapus
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <%- renderPagination(pagination, { tab, q }) %>
+</div>
+
+<!-- Modal Periode -->
+<div class="modal fade" id="periodeModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="periodeModalTitle">Tambah Periode Akreditasi</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="action" value="save_periode">
+        <input type="hidden" name="tab" value="periode">
+        <input type="hidden" name="id" id="pa_id" value="0">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Program Studi</label>
+              <select name="id_prodi" id="pa_prodi" class="form-select" required>
+                <% prodiList.forEach((pr) => { %>
+                  <option value="<%= Number(pr.id_prodi) %>"><%= pr.jenjang + ' ' + pr.nama_prodi %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Nama Periode</label>
+              <input type="text" name="nama_periode" id="pa_nama" class="form-control" placeholder="Akreditasi 2026-2031" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Tanggal Mulai</label>
+              <input type="date" name="tanggal_mulai" id="pa_mulai" class="form-control" value="<%= todayDate %>">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Tanggal Selesai</label>
+              <input type="date" name="tanggal_selesai" id="pa_selesai" class="form-control" value="<%= fiveYearsOut %>">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Bukti Akreditasi -->
+<div class="modal fade" id="buktiModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="buktiModalTitle">Tambah Bukti Akreditasi</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="post" data-loading-submit>
+        <%- csrfField() %>
+        <input type="hidden" name="action" value="save_bukti">
+        <input type="hidden" name="tab" value="bukti">
+        <input type="hidden" name="id" id="ba_id" value="0">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Periode Akreditasi</label>
+              <select name="id_periode" id="ba_periode" class="form-select" required>
+                <% periodeOptions.forEach((po) => { %>
+                  <option value="<%= Number(po.id_periode) %>"><%= po.nama_periode %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Kriteria</label>
+              <select name="id_kriteria" id="ba_kriteria" class="form-select" required>
+                <% kriteriaOptions.forEach((ko) => { %>
+                  <option value="<%= Number(ko.id_kriteria) %>"><%= ko.nama_kriteria %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Nama Bukti Dukung</label>
+              <input type="text" name="nama_bukti" id="ba_nama" class="form-control" required>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-siprodi-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-siprodi-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<%
+  const extraScriptsHtml = `
+<script>
+const periodeModal = new bootstrap.Modal(document.getElementById('periodeModal'));
+const buktiModal = new bootstrap.Modal(document.getElementById('buktiModal'));
+
+function openPeriodeModal(mode, row = null) {
+  document.getElementById('periodeModalTitle').textContent = mode === 'create' ? 'Tambah Periode Akreditasi' : 'Edit Periode Akreditasi';
+  document.getElementById('pa_id').value = row ? row.id_periode : 0;
+  if (row) {
+    document.getElementById('pa_prodi').value = row.id_prodi;
+    document.getElementById('pa_nama').value = row.nama_periode;
+    document.getElementById('pa_mulai').value = row.tanggal_mulai || '';
+    document.getElementById('pa_selesai').value = row.tanggal_selesai || '';
+  } else {
+    document.getElementById('pa_nama').value = '';
+  }
+  periodeModal.show();
+}
+
+function openBuktiModal(mode, row = null) {
+  document.getElementById('buktiModalTitle').textContent = mode === 'create' ? 'Tambah Bukti Akreditasi' : 'Edit Bukti Akreditasi';
+  document.getElementById('ba_id').value = row ? row.id_bukti : 0;
+  if (row) {
+    document.getElementById('ba_periode').value = row.id_periode;
+    document.getElementById('ba_kriteria').value = row.id_kriteria;
+    document.getElementById('ba_nama').value = row.nama_bukti;
+  } else {
+    document.getElementById('ba_nama').value = '';
+  }
+  buktiModal.show();
+}
+</script>`;
+%>
+
+<%- include('../partials/footer', { extraScriptsHtml }) %>

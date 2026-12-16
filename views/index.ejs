@@ -1,0 +1,563 @@
+<%- include('partials/header') %>
+<% const editorView = typeof isEditor !== 'undefined' ? isEditor : isAdmin; %>
+
+<% if (pendingVerifyUrl && !user.email_verified) { %>
+  <div class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4" style="border-radius:12px;">
+    <div style="font-size:13.5px;">
+      <strong>Verifikasi Email Diperlukan:</strong> Email <code><%= user.email %></code> belum terverifikasi.
+    </div>
+    <a href="<%= pendingVerifyUrl %>" class="btn btn-siprodi-primary btn-sm">Verifikasi Sekarang</a>
+  </div>
+<% } %>
+
+<!-- Welcome Header -->
+<section class="welcome-panel">
+  <div>
+    <div class="welcome-eyebrow">
+      <i data-lucide="sparkles" style="width:13px;height:13px;"></i>
+      <span><%= user.active_role || 'Pengguna' %> · Tahun Akademik 2026/2027</span>
+    </div>
+    <h1 class="welcome-title">Selamat datang, <%= user.nama_lengkap || 'Pengguna' %></h1>
+    <p class="welcome-desc">
+      <%= isAdmin
+        ? 'Pusat kendali Administrator SIPRODI: pantau pengajuan pengguna, setujui atau tolak permintaan, dan kelola data akademik.'
+        : editorView
+          ? 'Dashboard Dosen & Pengelola SIPRODI: proses status pengajuan layanan, pantau bimbingan skripsi, validasi, dan peminjaman sarana.'
+          : 'Portal layanan akademik SIPRODI: ajukan permohonan, lampirkan dokumen, dan pantau keputusan Administrator secara real-time.' %>
+    </p>
+  </div>
+  <div class="quick-actions-row">
+    <% if (editorView) { %>
+      <a href="<%= appUrl('pages/permintaan.php') %>" class="btn btn-siprodi-primary">
+        <i data-lucide="inbox" style="width:15px;height:15px;"></i>
+        Kelola Pengajuan (<%= pengajuanMenunggu %>)
+      </a>
+      <% if (isAdminNav) { %>
+        <a href="<%= appUrl('pages/pengaturan.php') %>" class="btn btn-siprodi-outline">
+          <i data-lucide="users-cog" style="width:15px;height:15px;"></i>
+          Pengguna &amp; Role
+        </a>
+        <a href="<%= appUrl('pages/aktivitas.php') %>" class="btn btn-siprodi-outline">
+          <i data-lucide="activity" style="width:15px;height:15px;"></i>
+          Log Aktivitas
+        </a>
+      <% } %>
+      <a href="<%= appUrl('pages/laporan.php') %>" class="btn btn-siprodi-outline">
+        <i data-lucide="bar-chart-3" style="width:15px;height:15px;"></i>
+        Laporan
+      </a>
+    <% } else { %>
+      <a href="<%= appUrl('pages/permintaan.php') %>" class="btn btn-siprodi-primary">
+        <i data-lucide="plus" style="width:15px;height:15px;"></i>
+        Kirim Pengajuan Baru
+      </a>
+      <a href="<%= appUrl('pages/skripsi.php') %>" class="btn btn-siprodi-outline">
+        <i data-lucide="book-open-check" style="width:15px;height:15px;"></i>
+        Bimbingan Skripsi
+      </a>
+      <a href="<%= appUrl('pages/peminjaman.php') %>" class="btn btn-siprodi-outline">
+        <i data-lucide="arrow-left-right" style="width:15px;height:15px;"></i>
+        Peminjaman Sarana
+      </a>
+    <% } %>
+  </div>
+</section>
+
+<% if (editorView) { %>
+  <!-- ==================== ADMINISTRATOR CONTROL CENTER ==================== -->
+  <section class="kpi-grid" aria-label="Ringkasan Statistik">
+    <a href="<%= appUrl('pages/mahasiswa.php') %>" class="kpi-card text-decoration-none">
+      <div class="kpi-top">
+        <span class="kpi-label">Total Mahasiswa</span>
+        <span class="kpi-icon"><i data-lucide="users" style="width:17px;height:17px;"></i></span>
+      </div>
+      <div class="kpi-value"><%= totalMahasiswa.toLocaleString('id-ID') %></div>
+      <div class="kpi-meta">Terdaftar lintas program studi</div>
+    </a>
+
+    <a href="<%= appUrl('pages/dosen.php') %>" class="kpi-card text-decoration-none">
+      <div class="kpi-top">
+        <span class="kpi-label">Total Dosen</span>
+        <span class="kpi-icon"><i data-lucide="user-check" style="width:17px;height:17px;"></i></span>
+      </div>
+      <div class="kpi-value"><%= totalDosen.toLocaleString('id-ID') %></div>
+      <div class="kpi-meta">Pembimbing &amp; validator aktif</div>
+    </a>
+
+    <a href="<%= appUrl('pages/skripsi.php') %>" class="kpi-card text-decoration-none">
+      <div class="kpi-top">
+        <span class="kpi-label">Skripsi Aktif</span>
+        <span class="kpi-icon"><i data-lucide="book-open-check" style="width:17px;height:17px;"></i></span>
+      </div>
+      <div class="kpi-value"><%= skripsiAktif.toLocaleString('id-ID') %></div>
+      <div class="kpi-meta">Dari <%= totalSkripsi %> total topik skripsi</div>
+    </a>
+
+    <a href="<%= appUrl('pages/permintaan.php') %>" class="kpi-card text-decoration-none">
+      <div class="kpi-top">
+        <span class="kpi-label">Pengajuan Masuk</span>
+        <span class="kpi-icon" style="background:var(--warning-soft);color:#B45309;"><i data-lucide="inbox" style="width:17px;height:17px;"></i></span>
+      </div>
+      <div class="kpi-value"><%= pengajuanMenunggu.toLocaleString('id-ID') %></div>
+      <div class="kpi-meta">Menunggu ACC / tindak lanjut</div>
+    </a>
+
+    <a href="<%= appUrl('pages/kompetisi.php') %>" class="kpi-card text-decoration-none">
+      <div class="kpi-top">
+        <span class="kpi-label">Kompetisi Mahasiswa</span>
+        <span class="kpi-icon" style="background:var(--success-soft);color:var(--success);"><i data-lucide="trophy" style="width:17px;height:17px;"></i></span>
+      </div>
+      <div class="kpi-value"><%= kompetisiTotal.toLocaleString('id-ID') %></div>
+      <div class="kpi-meta"><%= totalMenang %> juara dari <%= totalTimKompetisi %> tim</div>
+    </a>
+  </section>
+
+  <!-- Antrean Pengajuan Pengguna untuk ACC Admin -->
+  <section class="enterprise-card mb-4">
+    <div class="enterprise-card-header">
+      <div>
+        <h2 class="enterprise-card-title">Pengajuan Pengguna Terbaru (Menunggu Keputusan Admin)</h2>
+        <p class="enterprise-card-subtitle">Tinjau lampiran, berikan ACC, minta perbaikan, atau tolak pengajuan pengguna</p>
+      </div>
+      <a href="<%= appUrl('pages/permintaan.php') %>" class="btn btn-siprodi-primary btn-sm">Buka Pusat Pengajuan</a>
+    </div>
+    <% if (!antreanPengajuan || antreanPengajuan.length === 0) { %>
+      <div class="empty-state py-4">
+        <div class="empty-state-title">Belum Ada Pengajuan Pengguna</div>
+      </div>
+    <% } else { %>
+      <div class="table-responsive-siprodi">
+        <table class="siprodi-table">
+          <thead>
+            <tr>
+              <th>Pemohon</th>
+              <th>Layanan &amp; Judul</th>
+              <th>Tanggal</th>
+              <th>Status</th>
+              <th class="text-end">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% antreanPengajuan.forEach((ap) => { %>
+              <tr>
+                <td><%- userAvatar(ap.nama_pemohon, ap.email_pemohon) %></td>
+                <td>
+                  <span class="badge bg-light text-dark border mb-1"><%= ap.jenis_layanan %></span>
+                  <div class="cell-primary"><%= ap.judul_permintaan %></div>
+                </td>
+                <td class="tabular-nums"><%= formatTanggal(ap.created_at, true) %></td>
+                <td data-status-cell><%- statusBadge(ap.status) %></td>
+                <td class="text-end">
+                  <div class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-end">
+                    <button type="button"
+                            class="btn btn-siprodi-outline btn-sm py-1 px-2 js-quick-status"
+                            data-api-url="<%= appUrl('api/status/permintaan') %>"
+                            data-payload="<%= e(JSON.stringify({ id_permintaan: Number(ap.id_permintaan), status: 'Sedang Ditinjau' })) %>">
+                      Proses
+                    </button>
+                    <button type="button"
+                            class="btn btn-siprodi-primary btn-sm py-1 px-2 js-quick-status"
+                            data-api-url="<%= appUrl('api/status/permintaan') %>"
+                            data-payload="<%= e(JSON.stringify({ id_permintaan: Number(ap.id_permintaan), status: 'Selesai' })) %>">
+                      Selesai
+                    </button>
+                    <a href="<%= appUrl('pages/permintaan.php?detail=' + ap.id_permintaan) %>" class="btn btn-siprodi-outline btn-sm py-1 px-2">Tinjau</a>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+
+  <!-- Primary Analytics Charts Row -->
+  <section class="row g-4 mb-4">
+    <div class="col-lg-8">
+      <div class="enterprise-card h-100">
+        <div class="enterprise-card-header">
+          <div>
+            <h2 class="enterprise-card-title">Grafik Aktivitas Akademik</h2>
+            <p class="enterprise-card-subtitle">Tren aktivitas bimbingan skripsi, pengajuan validasi, dan peminjaman sarana</p>
+          </div>
+          <a href="<%= appUrl('pages/laporan.php') %>" class="btn btn-siprodi-outline btn-sm">Detail Analitik</a>
+        </div>
+        <div class="enterprise-card-body">
+          <div style="height:280px;position:relative;">
+            <canvas id="academicActivityChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="enterprise-card h-100">
+        <div class="enterprise-card-header">
+          <div>
+            <h2 class="enterprise-card-title">Distribusi Status Skripsi</h2>
+            <p class="enterprise-card-subtitle">Proporsi tahapan tugas akhir mahasiswa</p>
+          </div>
+          <a href="<%= appUrl('pages/skripsi.php') %>" class="btn btn-siprodi-outline btn-sm">Lihat</a>
+        </div>
+        <div class="enterprise-card-body d-flex flex-column justify-content-between">
+          <div style="height:205px;position:relative;">
+            <canvas id="thesisStatusChart"></canvas>
+          </div>
+          <div class="d-flex flex-wrap gap-2 justify-content-center mt-3">
+            <% skripsiStatusLabels.forEach((lbl, idx) => { %>
+              <span class="badge bg-light text-dark border fw-medium" style="font-size:11.5px;">
+                <%= lbl %>: <strong class="tabular-nums"><%= skripsiStatusData[idx] %></strong>
+              </span>
+            <% }); %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Statistik Kompetisi Mahasiswa -->
+  <section class="enterprise-card mb-4">
+    <div class="enterprise-card-header">
+      <div>
+        <h2 class="enterprise-card-title">Statistik Kompetisi Mahasiswa</h2>
+        <p class="enterprise-card-subtitle">Partisipasi tim, sebaran kategori lomba, dan capaian juara mahasiswa</p>
+      </div>
+      <a href="<%= appUrl('pages/kompetisi.php') %>" class="btn btn-siprodi-outline btn-sm">Kelola Kompetisi</a>
+    </div>
+    <div class="enterprise-card-body">
+      <div class="row g-4 align-items-center">
+        <div class="col-lg-5">
+          <div class="row g-3 mb-3">
+            <div class="col-4">
+              <div class="p-3 rounded-3 border bg-light">
+                <div class="text-secondary" style="font-size:11.5px;">Total Tim</div>
+                <div class="fw-bold tabular-nums" style="font-size:22px;"><%= totalTimKompetisi %></div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-3 rounded-3 border bg-light">
+                <div class="text-secondary" style="font-size:11.5px;">Mahasiswa</div>
+                <div class="fw-bold tabular-nums" style="font-size:22px;"><%= totalPesertaTim %></div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-3 rounded-3 border" style="background:var(--success-soft);border-color:#BBF7D0!important;">
+                <div style="font-size:11.5px;color:#15803D;">Meraih Juara</div>
+                <div class="fw-bold tabular-nums" style="font-size:22px;color:#15803D;"><%= totalMenang %></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex flex-column gap-2">
+            <% prestasiTerbaru.forEach((pr) => { %>
+              <div class="d-flex align-items-center justify-content-between p-2 px-3 rounded-3 border" style="border-color:var(--border-color)!important;">
+                <div class="min-w-0">
+                  <div class="fw-semibold text-truncate" style="font-size:13px;"><%= pr.nama_tim %></div>
+                  <div class="text-secondary text-truncate" style="font-size:12px;"><%= pr.nama_lomba %></div>
+                </div>
+                <span class="siprodi-badge <%= Number(pr.status_menang) === 1 ? 'badge-success' : 'badge-neutral' %> ms-2"><%= pr.peringkat %></span>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div style="height:245px;position:relative;">
+            <canvas id="competitionStatsChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom Operational Grid: Upcoming Schedules, Audit Log, Announcements -->
+  <section class="row g-4">
+    <div class="col-xl-5">
+      <div class="enterprise-card h-100">
+        <div class="enterprise-card-header">
+          <div>
+            <h2 class="enterprise-card-title">Upcoming Schedules</h2>
+            <p class="enterprise-card-subtitle">Jadwal booking bimbingan &amp; agenda prodi</p>
+          </div>
+          <a href="<%= appUrl('pages/skripsi.php?tab=booking') %>" class="btn btn-siprodi-outline btn-sm">Kelola</a>
+        </div>
+        <div class="enterprise-card-body">
+          <div class="timeline-list">
+            <% jadwalBimbingan.forEach((jb) => { %>
+              <div class="timeline-item align-items-start justify-content-between">
+                <div class="d-flex gap-3 min-w-0">
+                  <div class="timeline-marker"></div>
+                  <div class="min-w-0">
+                    <div class="cell-primary text-truncate"><%= jb.nama_mahasiswa %></div>
+                    <div class="cell-secondary text-truncate" style="max-width:250px;"><%= jb.judul %></div>
+                    <div class="cell-secondary">Pembimbing: <%= jb.nama_dosen %> · <%= formatTanggal(jb.waktu_booking, true) %></div>
+                  </div>
+                </div>
+                <div class="ms-2 flex-shrink-0"><%- statusBadge(jb.status_booking) %></div>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4">
+      <div class="enterprise-card h-100">
+        <div class="enterprise-card-header">
+          <div>
+            <h2 class="enterprise-card-title">Recent Activities &amp; Audit</h2>
+            <p class="enterprise-card-subtitle">Aktivitas pengguna &amp; tindakan administrator</p>
+          </div>
+          <% if (isAdminNav) { %>
+            <a href="<%= appUrl('pages/aktivitas.php') %>" class="btn btn-siprodi-outline btn-sm">Semua</a>
+          <% } %>
+        </div>
+        <div class="enterprise-card-body">
+          <% if (!logTerbaru || logTerbaru.length === 0) { %>
+            <div class="text-secondary text-center py-4">Belum ada aktivitas tercatat.</div>
+          <% } else { %>
+            <div class="timeline-list">
+              <% logTerbaru.forEach((lg) => { %>
+                <div class="timeline-item">
+                  <span class="timeline-marker" style="background:var(--secondary-blue);"></span>
+                  <div class="min-w-0 flex-grow-1">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                      <span class="fw-semibold text-primary" style="font-size:11.5px;"><%= lg.peran_aktor %></span>
+                      <span class="text-secondary" style="font-size:11px;"><%= formatTanggal(lg.created_at, true) %></span>
+                    </div>
+                    <div class="fw-semibold text-truncate" style="font-size:13px;"><%= lg.nama_aktor %> — <%= lg.aktivitas %></div>
+                    <div class="text-secondary text-truncate" style="font-size:12px;"><%= lg.detail || '-' %></div>
+                  </div>
+                </div>
+              <% }); %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3">
+      <div class="enterprise-card h-100">
+        <div class="enterprise-card-header">
+          <div>
+            <h2 class="enterprise-card-title">Latest Announcements</h2>
+            <p class="enterprise-card-subtitle">Pengumuman resmi prodi</p>
+          </div>
+          <a href="<%= appUrl('pages/pengumuman.php') %>" class="btn btn-siprodi-outline btn-sm">Semua</a>
+        </div>
+        <div class="enterprise-card-body">
+          <div class="d-flex flex-column gap-3">
+            <% pengumumanList.forEach((pg) => { %>
+              <div class="p-3 rounded-3 border" style="background:var(--surface-muted);border-color:var(--border-color)!important;">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                  <span class="siprodi-badge badge-info" style="font-size:11px;padding:2px 8px;"><%= pg.nama_prodi %></span>
+                  <span class="text-secondary" style="font-size:11px;"><%= formatTanggal(pg.tanggal_publikasi) %></span>
+                </div>
+                <div class="fw-semibold mb-1" style="font-size:13px;line-height:1.4;"><%= pg.judul %></div>
+                <div class="text-secondary" style="font-size:12px;line-height:1.45;"><%= mbStrimwidth(pg.isi, 0, 88, '...') %></div>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<% } else { %>
+  <!-- ==================== PORTAL PENGGUNA (MAHASISWA / DOSEN) ==================== -->
+  <section class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Total Pengajuan Saya</span><span class="kpi-icon"><i data-lucide="inbox" style="width:17px;height:17px;"></i></span></div>
+        <div class="kpi-value"><%= myTotal %></div>
+        <div class="kpi-meta">Semua layanan diajukan</div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Menunggu / Ditinjau</span><span class="kpi-icon" style="background:var(--info-soft);color:var(--secondary-blue);"><i data-lucide="clock" style="width:17px;height:17px;"></i></span></div>
+        <div class="kpi-value"><%= myMenunggu %></div>
+        <div class="kpi-meta">Sedang diproses admin</div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Perlu Perbaikan</span><span class="kpi-icon" style="background:var(--warning-soft);color:#B45309;"><i data-lucide="alert-circle" style="width:17px;height:17px;"></i></span></div>
+        <div class="kpi-value"><%= myPerbaikan %></div>
+        <div class="kpi-meta">Menunggu revisi Anda</div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Disetujui / Selesai</span><span class="kpi-icon" style="background:var(--success-soft);color:var(--success);"><i data-lucide="check-circle-2" style="width:17px;height:17px;"></i></span></div>
+        <div class="kpi-value"><%= mySelesai %></div>
+        <div class="kpi-meta">Telah di-ACC Administrator</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="row g-4">
+    <div class="col-lg-7">
+      <div class="enterprise-card h-100">
+        <div class="enterprise-card-header">
+          <div>
+            <h2 class="enterprise-card-title">Status Pengajuan Saya</h2>
+            <p class="enterprise-card-subtitle">Pantau proses persetujuan &amp; tanggapan administrator</p>
+          </div>
+          <a href="<%= appUrl('pages/permintaan.php') %>" class="btn btn-siprodi-primary btn-sm">+ Ajukan Layanan</a>
+        </div>
+        <% if (!myPengajuan || myPengajuan.length === 0) { %>
+          <div class="empty-state py-4">
+            <div class="empty-state-title">Belum Ada Pengajuan</div>
+            <div class="empty-state-desc">Klik tombol di atas untuk mengajukan layanan atau mengirim permintaan ke Administrator.</div>
+          </div>
+        <% } else { %>
+          <div class="table-responsive-siprodi">
+            <table class="siprodi-table">
+              <thead>
+                <tr>
+                  <th>Layanan &amp; Judul</th>
+                  <th>Status</th>
+                  <th>Diperbarui</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% myPengajuan.forEach((mp) => { %>
+                  <tr>
+                    <td>
+                      <span class="badge bg-light text-dark border mb-1"><%= mp.jenis_layanan %></span>
+                      <div class="cell-primary"><%= mp.judul_permintaan %></div>
+                      <% if (mp.catatan_admin) { %>
+                        <div class="cell-secondary">Catatan Admin: <%= mp.catatan_admin %></div>
+                      <% } %>
+                    </td>
+                    <td><%- statusBadge(mp.status) %></td>
+                    <td class="tabular-nums"><%= formatTanggal(mp.updated_at, true) %></td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="enterprise-card mb-4">
+        <div class="enterprise-card-header">
+          <div>
+            <h2 class="enterprise-card-title">Notifikasi Terbaru</h2>
+            <p class="enterprise-card-subtitle">Pembaruan status dari Administrator</p>
+          </div>
+        </div>
+        <div class="enterprise-card-body">
+          <% if (!myNotifs || myNotifs.length === 0) { %>
+            <div class="text-secondary text-center py-3" style="font-size:13px;">Belum ada notifikasi keputusan baru.</div>
+          <% } else { %>
+            <div class="timeline-list">
+              <% myNotifs.forEach((mn) => { %>
+                <a href="<%= appUrl(mn.tautan) %>" class="timeline-item text-decoration-none">
+                  <span class="timeline-marker"></span>
+                  <div class="min-w-0">
+                    <div class="fw-semibold text-dark" style="font-size:13px;"><%= mn.judul %></div>
+                    <div class="text-secondary" style="font-size:12px;"><%= mn.pesan %></div>
+                  </div>
+                </a>
+              <% }); %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="enterprise-card">
+        <div class="enterprise-card-header">
+          <div>
+            <h2 class="enterprise-card-title">Pengumuman Terbaru</h2>
+          </div>
+          <a href="<%= appUrl('pages/pengumuman.php') %>" class="btn btn-siprodi-outline btn-sm">Semua</a>
+        </div>
+        <div class="enterprise-card-body">
+          <div class="d-flex flex-column gap-2">
+            <% pengumumanList.slice(0, 3).forEach((pg) => { %>
+              <div class="p-2 rounded-3 border bg-light">
+                <div class="fw-semibold" style="font-size:13px;"><%= pg.judul %></div>
+                <div class="text-secondary" style="font-size:11.5px;"><%= pg.nama_prodi %> · <%= formatTanggal(pg.tanggal_publikasi) %></div>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+<% } %>
+
+<%
+  let extraScriptsHtml = '';
+  if (editorView && typeof chartPayload !== 'undefined') {
+    extraScriptsHtml = `
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+  const data = ${JSON.stringify(chartPayload)};
+  Chart.defaults.font.family = "'Inter', sans-serif";
+  Chart.defaults.color = '#718096';
+
+  const actCanvas = document.getElementById('academicActivityChart');
+  if (actCanvas) {
+    new Chart(actCanvas, {
+      type: 'bar',
+      data: {
+        labels: data.actLabels,
+        datasets: [
+          { label: 'Bimbingan Skripsi', data: data.actBimbingan, backgroundColor: '#244B9B', borderRadius: 6, barPercentage: 0.72 },
+          { label: 'Validasi Penelitian', data: data.actValidasi, backgroundColor: '#3978D7', borderRadius: 6, barPercentage: 0.72 },
+          { label: 'Peminjaman Sarana', data: data.actPinjam, backgroundColor: '#94B8EB', borderRadius: 6, barPercentage: 0.72 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'circle' } } },
+        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#EEF2F8' } } }
+      }
+    });
+  }
+
+  const thesisCanvas = document.getElementById('thesisStatusChart');
+  if (thesisCanvas) {
+    new Chart(thesisCanvas, {
+      type: 'doughnut',
+      data: {
+        labels: data.skripsiLabels,
+        datasets: [{ data: data.skripsiData, backgroundColor: ['#F59E0B', '#3978D7', '#244B9B', '#16A34A'], borderWidth: 2, borderColor: '#FFFFFF' }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '66%', plugins: { legend: { display: false } } }
+    });
+  }
+
+  const compCanvas = document.getElementById('competitionStatsChart');
+  if (compCanvas) {
+    new Chart(compCanvas, {
+      type: 'bar',
+      data: {
+        labels: data.compLabels,
+        datasets: [
+          { label: 'Total Tim', data: data.compTim, backgroundColor: '#3978D7', borderRadius: 6 },
+          { label: 'Tim Juara', data: data.compJuara, backgroundColor: '#16A34A', borderRadius: 6 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'circle' } } },
+        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#EEF2F8' } } }
+      }
+    });
+  }
+})();
+</script>`;
+  }
+%>
+
+<%- include('partials/footer', { extraScriptsHtml }) %>

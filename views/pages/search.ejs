@@ -1,0 +1,163 @@
+<%- include('../partials/header') %>
+
+<div class="page-header">
+  <div>
+    <div class="page-breadcrumb-inline">SIPRODI / Pencarian Terintegrasi</div>
+    <h1 class="page-title">Hasil Pencarian</h1>
+    <p class="page-subtitle">
+      <%= q !== '' ? 'Ditemukan ' + totalFound + ' hasil untuk kata kunci "' + q + '"' : 'Masukkan kata kunci untuk mencari data lintas modul.' %>
+    </p>
+  </div>
+</div>
+
+<% if (q === '' || totalFound === 0) { %>
+  <div class="enterprise-card">
+    <div class="empty-state">
+      <div class="empty-state-icon"><i data-lucide="search" style="width:22px;height:22px;"></i></div>
+      <div class="empty-state-title"><%= q === '' ? 'Mulai Pencarian Cepat' : 'Tidak Ada Hasil Cocok' %></div>
+      <div class="empty-state-desc">
+        <%= q === '' ? 'Ketik nama mahasiswa, NIM, judul skripsi, kode barang, atau nama kompetisi pada kolom pencarian di atas.' : 'Coba gunakan kata kunci yang lebih singkat atau periksa ejaan Anda.' %>
+      </div>
+      <a href="<%= appUrl('index.php') %>" class="btn btn-siprodi-outline">Kembali ke Dashboard</a>
+    </div>
+  </div>
+<% } else { %>
+  <div class="row g-4">
+    <% if (results.mahasiswa && results.mahasiswa.length > 0) { %>
+      <div class="col-lg-6">
+        <div class="enterprise-card h-100">
+          <div class="enterprise-card-header">
+            <h2 class="enterprise-card-title">Mahasiswa (<%= results.mahasiswa.length %>)</h2>
+            <a href="<%= appUrl('pages/mahasiswa.php?q=' + encodeURIComponent(q)) %>" class="btn btn-siprodi-outline btn-sm">Lihat di Modul</a>
+          </div>
+          <div class="table-responsive-siprodi">
+            <table class="siprodi-table">
+              <tbody>
+                <% results.mahasiswa.forEach((row) => { %>
+                  <tr>
+                    <td>
+                      <div class="cell-primary"><%= row.nama %></div>
+                      <div class="cell-secondary">NIM <%= row.nim %> · Angkatan <%= row.angkatan %></div>
+                    </td>
+                    <td class="text-end text-secondary" style="font-size:12px;"><%= row.email %></td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (results.dosen && results.dosen.length > 0) { %>
+      <div class="col-lg-6">
+        <div class="enterprise-card h-100">
+          <div class="enterprise-card-header">
+            <h2 class="enterprise-card-title">Dosen (<%= results.dosen.length %>)</h2>
+            <a href="<%= appUrl('pages/dosen.php?q=' + encodeURIComponent(q)) %>" class="btn btn-siprodi-outline btn-sm">Lihat di Modul</a>
+          </div>
+          <div class="table-responsive-siprodi">
+            <table class="siprodi-table">
+              <tbody>
+                <% results.dosen.forEach((row) => { %>
+                  <tr>
+                    <td>
+                      <div class="cell-primary"><%= row.nama %></div>
+                      <div class="cell-secondary">NIDN <%= row.nidn %> · <%= row.email %></div>
+                    </td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (results.skripsi && results.skripsi.length > 0) { %>
+      <div class="col-lg-6">
+        <div class="enterprise-card h-100">
+          <div class="enterprise-card-header">
+            <h2 class="enterprise-card-title">Bimbingan Skripsi (<%= results.skripsi.length %>)</h2>
+            <a href="<%= appUrl('pages/skripsi.php?q=' + encodeURIComponent(q)) %>" class="btn btn-siprodi-outline btn-sm">Lihat di Modul</a>
+          </div>
+          <div class="table-responsive-siprodi">
+            <table class="siprodi-table">
+              <tbody>
+                <% results.skripsi.forEach((row) => { %>
+                  <tr>
+                    <td>
+                      <div class="cell-primary"><%= row.judul %></div>
+                      <div class="cell-secondary"><%= row.mahasiswa %></div>
+                    </td>
+                    <td class="text-end"><%- statusBadge(row.status) %></td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (results.inventaris && results.inventaris.length > 0) { %>
+      <div class="col-lg-6">
+        <div class="enterprise-card h-100">
+          <div class="enterprise-card-header">
+            <h2 class="enterprise-card-title">Inventaris Sarana (<%= results.inventaris.length %>)</h2>
+            <a href="<%= appUrl('pages/inventaris.php?q=' + encodeURIComponent(q)) %>" class="btn btn-siprodi-outline btn-sm">Lihat di Modul</a>
+          </div>
+          <div class="table-responsive-siprodi">
+            <table class="siprodi-table">
+              <tbody>
+                <% results.inventaris.forEach((row) => { %>
+                  <tr>
+                    <td>
+                      <div class="cell-primary"><%= row.nama_barang %></div>
+                      <div class="cell-secondary"><%= row.kode_barang %></div>
+                    </td>
+                    <td class="text-end"><%- statusBadge(row.kondisi) %></td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <% if ((results.kompetisi && results.kompetisi.length > 0) || (results.pengumuman && results.pengumuman.length > 0)) { %>
+      <div class="col-12">
+        <div class="enterprise-card">
+          <div class="enterprise-card-header">
+            <h2 class="enterprise-card-title">Kompetisi &amp; Pengumuman</h2>
+          </div>
+          <div class="table-responsive-siprodi">
+            <table class="siprodi-table">
+              <tbody>
+                <% results.kompetisi.forEach((row) => { %>
+                  <tr>
+                    <td><span class="siprodi-badge badge-info">Kompetisi</span></td>
+                    <td class="cell-primary"><%= row.nama_lomba %></td>
+                    <td class="text-secondary"><%= row.penyelenggara %></td>
+                    <td class="text-end"><a href="<%= appUrl('pages/kompetisi.php?q=' + encodeURIComponent(q)) %>" class="btn btn-siprodi-outline btn-sm">Buka</a></td>
+                  </tr>
+                <% }); %>
+                <% results.pengumuman.forEach((row) => { %>
+                  <tr>
+                    <td><span class="siprodi-badge badge-neutral">Pengumuman</span></td>
+                    <td class="cell-primary"><%= row.judul %></td>
+                    <td class="text-secondary"><%= formatTanggal(row.tanggal_publikasi) %></td>
+                    <td class="text-end"><a href="<%= appUrl('pages/pengumuman.php?q=' + encodeURIComponent(q)) %>" class="btn btn-siprodi-outline btn-sm">Buka</a></td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    <% } %>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>
