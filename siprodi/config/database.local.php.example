@@ -1,0 +1,12 @@
+<?php
+/**
+ * Contoh konfigurasi database untuk deployment ke hosting.
+ * Salin file ini menjadi database.local.php dan sesuaikan kredensial hosting Anda.
+ */
+return [
+    'host' => '127.0.0.1',
+    'port' => '3306',
+    'name' => 'nama_database_hosting',
+    'user' => 'user_database_hosting',
+    'pass' => 'password_database_hosting',
+];
